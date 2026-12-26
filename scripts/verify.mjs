@@ -1,0 +1,88 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const distDir = path.resolve('dist');
+let errors = 0;
+
+function fail(msg) {
+  console.error('FAIL:', msg);
+  errors++;
+}
+
+function walk(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walk(full));
+    else out.push(full);
+  }
+  return out;
+}
+
+const requiredFiles = [
+  'index.html',
+  'movies/index.html',
+  'tv/index.html',
+  'top-rated/index.html',
+  'genres/index.html',
+  'search/index.html',
+  'movie/shell/index.html',
+  'tv/shell/index.html',
+  'person/shell/index.html',
+  'genre/shell/index.html',
+  'collection/shell/index.html',
+  'company/shell/index.html',
+  '404.html',
+  '_headers',
+  'robots.txt',
+  'sitemap-index.xml',
+  'favicon.svg',
+  'js/app.js',
+  'js/pages.js',
+  'js/detail.js',
+  'js/theme-init.js',
+];
+
+for (const rel of requiredFiles) {
+  if (!fs.existsSync(path.join(distDir, rel))) {
+    fail(`Missing required output: ${rel}`);
+  }
+}
+
+const allFiles = walk(distDir);
+let totalJsBytes = 0;
+let totalCssBytes = 0;
+
+for (const file of allFiles) {
+  const rel = path.relative(distDir, file);
+  const content = fs.readFileSync(file, 'utf8');
+
+  // Ensure NO secrets leaked into dist/
+  if (/eyJhbGciOiJIUzI1NiJ9\.[A-Za-z0-9_-]+\./.test(content) || /api_key=[0-9a-f]{32}/i.test(content)) {
+    fail(`Secret token/key leaked into build output: ${rel}`);
+  }
+
+  if (file.endsWith('.js')) totalJsBytes += fs.statSync(file).size;
+  if (file.endsWith('.css')) totalCssBytes += fs.statSync(file).size;
+
+  if (file.endsWith('.html')) {
+    // Check strict CSP: no inline executable <script> tags and no inline style="..."
+    const inlineScripts = [...content.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>/gi)];
+    if (inlineScripts.length > 0) {
+      fail(`Inline script violates strict CSP in ${rel}: ${inlineScripts[0][0]}`);
+    }
+    if (/\sstyle="/i.test(content)) {
+      fail(`Inline style attribute violates strict CSP in ${rel}`);
+    }
+  }
+}
+
+console.log(`Budget check: total JS (all routes combined) = ${(totalJsBytes / 1024).toFixed(1)} KB, total CSS = ${(totalCssBytes / 1024).toFixed(1)} KB`);
+if (totalJsBytes > 55 * 1024) fail(`Total JS budget exceeded: ${totalJsBytes} bytes`);
+if (totalCssBytes > 30 * 1024) fail(`CSS budget exceeded: ${totalCssBytes} bytes`);
+
+if (errors > 0) {
+  console.error(`\nVerification failed with ${errors} error(s).`);
+  process.exit(1);
+}
+console.log('All verification checks passed!');

@@ -1,0 +1,16 @@
+{
+  "name": "Movie DB — farkhanmaul.id",
+  "short_name": "Movie DB",
+  "description": "Fast, ad-free Movie & TV discovery portal powered by TMDB and Astro 7.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d14",
+  "theme_color": "#f43f5e",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

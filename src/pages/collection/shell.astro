@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Movie Collection — Movie DB"
+  description="Browse all movies in this franchise collection."
+  pageScript="/js/detail.js"
+>
+  <div id="detail-root" data-detail-kind="collection">
+    <section class="section">
+      <div class="container">
+        <div class="status-box">Loading collection...</div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

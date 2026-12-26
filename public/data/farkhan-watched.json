@@ -1,0 +1,198 @@
+{
+  "owner": "Farkhan Maulana",
+  "period": "All-Time & 2026",
+  "items": [
+    {
+      "id": 438631,
+      "media_type": "movie",
+      "title": "Dune",
+      "year": 2021,
+      "rating": 7.8,
+      "runtime": 155,
+      "genres": [
+        "Science Fiction",
+        "Adventure"
+      ],
+      "poster_path": "/v1tRXZ4JtD2Iv6fjkPvT4GiwslV.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 693134,
+      "media_type": "movie",
+      "title": "Dune: Part Two",
+      "year": 2024,
+      "rating": 8.1,
+      "runtime": 167,
+      "genres": [
+        "Science Fiction",
+        "Adventure"
+      ],
+      "poster_path": "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 278,
+      "media_type": "movie",
+      "title": "The Shawshank Redemption",
+      "year": 1994,
+      "rating": 8.7,
+      "runtime": 142,
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "poster_path": "/9cqNxx0GxF0bflZmeSMuL5tnGzr.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 24428,
+      "media_type": "movie",
+      "title": "The Avengers",
+      "year": 2012,
+      "rating": 8.1,
+      "runtime": 143,
+      "genres": [
+        "Science Fiction",
+        "Action",
+        "Adventure"
+      ],
+      "poster_path": "/RYMX2wcKCBAr24UyPD7xwmjaTn.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 108978,
+      "media_type": "tv",
+      "title": "Reacher",
+      "year": 2022,
+      "rating": 8.1,
+      "runtime": 800,
+      "genres": [
+        "Action & Adventure",
+        "Crime"
+      ],
+      "poster_path": "/f1VCQIG2iCyOookdgOzwtUpwWC0.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 353081,
+      "media_type": "movie",
+      "title": "Mission: Impossible - Fallout",
+      "year": 2018,
+      "rating": 7.5,
+      "runtime": 147,
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "poster_path": "/AkJQpZp9WoNdj7pLYSj1L0RcMMN.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 1858,
+      "media_type": "movie",
+      "title": "Transformers",
+      "year": 2007,
+      "rating": 6.9,
+      "runtime": 144,
+      "genres": [
+        "Adventure",
+        "Science Fiction",
+        "Action"
+      ],
+      "poster_path": "/lkZ9gqCEjzX85lKR6Jjd1uGAXNp.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 646380,
+      "media_type": "movie",
+      "title": "Don't Look Up",
+      "year": 2021,
+      "rating": 7.0,
+      "runtime": 138,
+      "genres": [
+        "Comedy",
+        "Science Fiction",
+        "Drama"
+      ],
+      "poster_path": "/th4E1yqsE8DGpAseLiUrI60Hf8V.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 20352,
+      "media_type": "movie",
+      "title": "Despicable Me",
+      "year": 2010,
+      "rating": 7.3,
+      "runtime": 95,
+      "genres": [
+        "Animation",
+        "Comedy",
+        "Crime",
+        "Science Fiction",
+        "Family"
+      ],
+      "poster_path": "/b1BT309QWjtFUlJPLmXmrcHOWEL.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 862,
+      "media_type": "movie",
+      "title": "Toy Story",
+      "year": 1995,
+      "rating": 8.0,
+      "runtime": 81,
+      "genres": [
+        "Family",
+        "Comedy",
+        "Animation",
+        "Adventure"
+      ],
+      "poster_path": "/uXDfjJbdP4ijW5hWSBrPrlKpxab.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 19995,
+      "media_type": "movie",
+      "title": "Avatar",
+      "year": 2009,
+      "rating": 7.6,
+      "runtime": 162,
+      "genres": [
+        "Science Fiction",
+        "Action",
+        "Adventure"
+      ],
+      "poster_path": "/gKY6q7SjCkAU6FqvqWybDYgUKIF.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 428078,
+      "media_type": "movie",
+      "title": "Mortal Engines",
+      "year": 2018,
+      "rating": 6.3,
+      "runtime": 128,
+      "genres": [
+        "Adventure",
+        "Science Fiction"
+      ],
+      "poster_path": "/gLhYg9NIvIPKVRTtvzCWnp1qJWG.jpg",
+      "period": "all-time"
+    },
+    {
+      "id": 2501,
+      "media_type": "movie",
+      "title": "The Bourne Identity",
+      "year": 2002,
+      "rating": 7.5,
+      "runtime": 119,
+      "genres": [
+        "Action",
+        "Mystery",
+        "Thriller"
+      ],
+      "poster_path": "/aP8swke3gmowbkfZ6lmNidu0y9p.jpg",
+      "period": "all-time"
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const watchedPath = path.resolve('public/data/farkhan-watched.json');
+const defaultData = JSON.parse(fs.readFileSync(watchedPath, 'utf8'));
+---
+
+<BaseLayout
+  title="Cinema Wrapped — Movie & TV Taste Dashboard | Movie DB"
+  description="Lihat rangkuman tontonan ala Spotify Wrapped: DNA genre, dekade favorit, jam tayang, analisa selera AI gratis, dan buat versi pribadimu tanpa login lalu bagikan ke X atau IG Story!"
+  pageScript="/js/wrapped.js"
+>
+  <script is:inline id="farkhan-wrapped-data" type="application/json" set:html={JSON.stringify(defaultData)} />
+
+  <section class="section" data-page="wrapped">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h1 class="section-title">Cinema Wrapped ✨</h1>
+          <p class="muted">Rangkuman selera film &amp; series ala Spotify Wrapped — lihat koleksi Farkhan atau buat versimu sendiri tanpa login!</p>
+        </div>
+        <div class="tabs" role="group" aria-label="Pilih mode Wrapped">
+          <button type="button" class="tab-btn active" id="tab-farkhan">Wrapped Farkhan</button>
+          <button type="button" class="tab-btn" id="tab-custom">Buat Wrapped-ku Sendiri</button>
+        </div>
+      </div>
+
+      <!-- Custom Builder (Zero Login + AI Smart Sort via Groq) -->
+      <div class="builder-box" id="builder-box" hidden>
+        <div class="section-head">
+          <div>
+            <strong>Buat Movie Wrapped Pribadimu (Tanpa Login · Tersimpan di Browser)</strong>
+            <div class="card-sub">Input satu-satu atau tempel teks acak biar AI Groq gratisan yang rapikan &amp; cari ke TMDB!</div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="remix-farkhan-btn">Salin List Farkhan</button>
+            <button type="button" class="btn btn-secondary" id="clear-custom-btn">Reset List</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="field">
+            <label for="custom-name">Nama di Kartu Wrapped</label>
+            <input type="text" id="custom-name" class="input" placeholder="Mis. Nama kamu..." value="Kamu" />
+          </div>
+          <div class="field">
+            <label for="custom-period">Periode Recap</label>
+            <select id="custom-period" class="select">
+              <option value="2026 Wrapped">2026 Wrapped</option>
+              <option value="All-Time Recap" selected>All-Time Recap</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="builder-grid">
+          <div>
+            <div class="field">
+              <label for="ai-bulk-text">Cara 1: Tempel Daftar Teks Bebas (AI Auto-Sortir)</label>
+              <textarea
+                id="ai-bulk-text"
+                class="textarea"
+                placeholder="Contoh: dune 1 2, shawshank, avengers, reacher, mission impossible, transformers, dont look up, toy story..."
+              ></textarea>
+            </div>
+            <div class="btn-row mt-12">
+              <button type="button" class="btn btn-primary" id="ai-parse-btn">✨ Sortir &amp; Tambahkan Pakai AI</button>
+              <span class="card-sub" id="ai-parse-status"></span>
+            </div>
+          </div>
+
+          <div>
+            <div class="field">
+              <label for="quick-search-input">Cara 2: Cari &amp; Tambah Satu per Satu (TMDB)</label>
+              <input
+                type="search"
+                id="quick-search-input"
+                class="input"
+                placeholder="Ketik judul film / series lalu klik + Tambah..."
+                autocomplete="off"
+              />
+            </div>
+            <div class="quick-search-list" id="quick-search-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wrapped Hero Card -->
+      <article class="wrapped-hero">
+        <span class="pill" id="w-badge">All-Time &amp; 2026 · Farkhan Maulana</span>
+        <h2 class="wrapped-persona" id="w-persona">Sci-Fi &amp; Action Tactician</h2>
+        <p class="wrapped-tagline" id="w-tagline">Menghitung DNA sinema dari daftar tontonan...</p>
+
+        <div class="wrapped-kpis">
+          <div class="wrapped-kpi">
+            <div class="stat-label">Total Tontonan</div>
+            <div class="wrapped-kpi-num" id="w-count">0</div>
+          </div>
+          <div class="wrapped-kpi">
+            <div class="stat-label">Estimasi Jam Nonton</div>
+            <div class="wrapped-kpi-num" id="w-hours">0 jam</div>
+          </div>
+          <div class="wrapped-kpi">
+            <div class="stat-label">Rata-rata Rating TMDB</div>
+            <div class="wrapped-kpi-num" id="w-rating">★ 0.0</div>
+          </div>
+          <div class="wrapped-kpi">
+            <div class="stat-label">Rata-rata Tahun Rilis</div>
+            <div class="wrapped-kpi-num" id="w-year">—</div>
+          </div>
+          <div class="wrapped-kpi">
+            <div class="stat-label">Genre Paling Dominan</div>
+            <div class="wrapped-kpi-num" id="w-top-genre">—</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="download-story-btn">📸 Unduh Kartu IG Story (9:16 PNG)</button>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" id="share-x-btn">𝕏 Share ke X / Twitter</a>
+          <button type="button" class="btn btn-secondary" id="copy-link-btn">🔗 Salin Link Wrapped</button>
+          <button type="button" class="btn btn-secondary" id="ai-analyze-btn">🤖 Analisa Selera &amp; Rekomendasi AI</button>
+        </div>
+      </article>
+
+      <!-- AI Analysis & Recommendations Box -->
+      <article class="ai-box" id="ai-analysis-box">
+        <div class="section-head">
+          <h3 class="section-title">Analisa Selera Tontonan</h3>
+          <span class="card-sub" id="ai-analysis-badge">Analisa Otomatis</span>
+        </div>
+        <p class="overview" id="w-analysis-text"></p>
+        <div class="rec-grid" id="w-recs-grid"></div>
+      </article>
+
+      <!-- DNA Charts: Genres & Decades -->
+      <div class="wrapped-cols">
+        <article class="wrapped-panel">
+          <div class="section-head">
+            <h3 class="section-title">DNA Genre Favorit</h3>
+            <span class="card-sub">Distribusi dari seluruh judul</span>
+          </div>
+          <div class="bar-list" id="w-genre-bars"></div>
+        </article>
+
+        <article class="wrapped-panel">
+          <div class="section-head">
+            <h3 class="section-title">Era &amp; Dekade Rilis</h3>
+            <span class="card-sub">Peta tahun rilis tontonan</span>
+          </div>
+          <div class="bar-list" id="w-decade-bars"></div>
+        </article>
+      </div>
+
+      <!-- Watched Collection Grid -->
+      <div class="section-head">
+        <h3 class="section-title" id="w-grid-heading">Film &amp; Series yang Pernah Ditonton</h3>
+        <span class="card-sub" id="w-grid-sub"></span>
+      </div>
+      <div class="media-grid" id="w-media-grid"></div>
+    </div>
+  </section>
+</BaseLayout>

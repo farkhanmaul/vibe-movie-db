@@ -1,0 +1,164 @@
+const TMDB_BASE = 'https://api.themoviedb.org/3';
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+
+async function callGroq(apiKey, systemPrompt, userPrompt) {
+  const res = await fetch(GROQ_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      temperature: 0.3,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error(`Groq HTTP ${res.status}`);
+  const data = await res.json();
+  const content = data?.choices?.[0]?.message?.content || '{}';
+  return JSON.parse(content);
+}
+
+async function resolveTmdbTitle(token, item) {
+  const hdr = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
+  const title = String(item.title || '').trim();
+  if (!title) return null;
+  const preferredType = item.media_type === 'tv' ? 'tv' : item.media_type === 'movie' ? 'movie' : 'multi';
+
+  const searchUrl = new URL(`${TMDB_BASE}/search/${preferredType}`);
+  searchUrl.searchParams.set('query', title);
+  searchUrl.searchParams.set('language', 'en-US');
+  searchUrl.searchParams.set('include_adult', 'false');
+  if (item.year && preferredType === 'movie') searchUrl.searchParams.set('year', String(item.year));
+  if (item.year && preferredType === 'tv') searchUrl.searchParams.set('first_air_date_year', String(item.year));
+
+  let res = await fetch(searchUrl.toString(), { headers: hdr });
+  let data = await res.json().catch(() => ({}));
+  let hit = (data.results || []).find((x) => x.media_type !== 'person');
+
+  if (!hit && preferredType !== 'multi') {
+    const fb = new URL(`${TMDB_BASE}/search/multi`);
+    fb.searchParams.set('query', title);
+    fb.searchParams.set('language', 'en-US');
+    res = await fetch(fb.toString(), { headers: hdr });
+    data = await res.json().catch(() => ({}));
+    hit = (data.results || []).find((x) => x.media_type === 'movie' || x.media_type === 'tv');
+  }
+  if (!hit) return null;
+
+  const mtype = hit.media_type === 'tv' || preferredType === 'tv' ? 'tv' : 'movie';
+  const detRes = await fetch(`${TMDB_BASE}/${mtype}/${hit.id}?language=en-US`, { headers: hdr });
+  const det = await detRes.json().catch(() => hit);
+
+  const epRun = (det.episode_run_time && det.episode_run_time[0]) || 48;
+  const runtime =
+    det.runtime || (mtype === 'tv' ? epRun * Math.min(det.number_of_episodes || 8, 16) : 115);
+  const yearStr = (det.release_date || det.first_air_date || '2020').slice(0, 4);
+
+  return {
+    id: det.id,
+    media_type: mtype,
+    title: det.title || det.name || title,
+    year: parseInt(yearStr, 10) || 2020,
+    rating: Number(Number(det.vote_average || 0).toFixed(1)),
+    runtime: Math.round(runtime || 115),
+    genres: (det.genres || []).map((g) => g.name),
+    poster_path: det.poster_path || null,
+  };
+}
+
+function fallbackSplit(text) {
+  return text
+    .split(/[\n,;]+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 2)
+    .slice(0, 20)
+    .map((title) => ({ title, media_type: 'multi' }));
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object') {
+    return Response.json({ ok: false, error: 'Payload JSON tidak valid.' }, { status: 400 });
+  }
+
+  const mode = body.mode || 'parse';
+
+  if (mode === 'parse') {
+    const rawText = String(body.text || '').trim().slice(0, 1200);
+    if (rawText.length < 2) {
+      return Response.json({ ok: false, error: 'Tulis minimal 1 judul film atau series.' }, { status: 400 });
+    }
+    if (!env.TMDB_READ_TOKEN) {
+      return Response.json({ ok: false, error: 'TMDB_READ_TOKEN belum terkonfigurasi.' }, { status: 500 });
+    }
+
+    let parsedItems = [];
+    let usedAi = false;
+    if (env.GROQ_API_KEY) {
+      try {
+        const aiOut = await callGroq(
+          env.GROQ_API_KEY,
+          'You extract movie and TV show titles from messy user text (often Indonesian/English mixed with typos). Fix typos, expand shorthand like "dune 1 2" into separate titles ("Dune" 2021, "Dune: Part Two" 2024), ignore filler words like "dll", "nanti nyusul". Return ONLY JSON: {"items":[{"title":"Exact English TMDB Title","media_type":"movie"|"tv","year":2021}]}. Max 20 items.',
+          rawText
+        );
+        if (Array.isArray(aiOut.items) && aiOut.items.length) {
+          parsedItems = aiOut.items.slice(0, 20);
+          usedAi = true;
+        }
+      } catch {
+        parsedItems = fallbackSplit(rawText);
+      }
+    } else {
+      parsedItems = fallbackSplit(rawText);
+    }
+
+    const resolvedRaw = await Promise.all(
+      parsedItems.map((it) => resolveTmdbTitle(env.TMDB_READ_TOKEN, it).catch(() => null))
+    );
+    const seen = new Set();
+    const items = [];
+    for (const r of resolvedRaw) {
+      if (!r) continue;
+      const key = `${r.media_type}:${r.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push(r);
+    }
+
+    return Response.json(
+      { ok: true, usedAi, requestedCount: parsedItems.length, items },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  if (mode === 'analyze') {
+    const stats = body.stats || {};
+    const titles = Array.isArray(body.titles) ? body.titles.slice(0, 30) : [];
+    if (!titles.length) {
+      return Response.json({ ok: false, error: 'Daftar tontonan kosong.' }, { status: 400 });
+    }
+    if (!env.GROQ_API_KEY) {
+      return Response.json({ ok: false, error: 'GROQ_API_KEY belum terkonfigurasi.' }, { status: 500 });
+    }
+
+    try {
+      const ai = await callGroq(
+        env.GROQ_API_KEY,
+        'Kamu adalah kritikus film & analis selera nonton gaya Spotify Wrapped dalam Bahasa Indonesia yang cerdas, hangat, sedikit witty, dan akurat. Return ONLY JSON: {"persona":"2-4 kata julukan keren","tagline":"1 kalimat punchy","analysis":"2-3 kalimat analisa karakter tontonan berdasarkan genre/era/rating","recommendations":[{"title":"Judul Film/Series","year":2020,"reason":"1 kalimat alasan cocok"}]}. Berikan tepat 3 rekomendasi yang TIDAK ada di daftar user.',
+        JSON.stringify({ period: body.period || 'All-Time', owner: body.owner || 'Kamu', stats, titles })
+      );
+      return Response.json({ ok: true, ai }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (err) {
+      return Response.json({ ok: false, error: `Analisa AI gagal: ${String(err?.message || err)}` }, { status: 502 });
+    }
+  }
+
+  return Response.json({ ok: false, error: 'Mode tidak dikenali.' }, { status: 400 });
+}

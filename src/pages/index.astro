@@ -1,0 +1,152 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MediaCard from '../components/MediaCard.astro';
+import {
+  backdropUrl,
+  fetchTmdbBuild,
+  mediaHref,
+  mediaTitle,
+  mediaYear,
+  type TmdbGenre,
+  type TmdbMediaItem,
+} from '../lib/tmdb';
+
+interface ListRes {
+  results: TmdbMediaItem[];
+}
+interface GenreRes {
+  genres: TmdbGenre[];
+}
+
+const [trendingDay, nowPlaying, upcoming, topRated, genresRes] = await Promise.all([
+  fetchTmdbBuild<ListRes>('/trending/all/day'),
+  fetchTmdbBuild<ListRes>('/movie/now_playing', { page: 1 }),
+  fetchTmdbBuild<ListRes>('/movie/upcoming', { page: 1 }),
+  fetchTmdbBuild<ListRes>('/movie/top_rated', { page: 1 }),
+  fetchTmdbBuild<GenreRes>('/genre/movie/list'),
+]);
+
+const trending = (trendingDay?.results || []).filter((x) => x.media_type !== 'person').slice(0, 12);
+const hero = trending.find((x) => x.backdrop_path) || trending[0];
+const nowPlayingList = (nowPlaying?.results || []).slice(0, 12);
+const upcomingList = (upcoming?.results || []).slice(0, 6);
+const topRatedList = (topRated?.results || []).slice(0, 12);
+const genres = genresRes?.genres || [];
+---
+
+<BaseLayout
+  title="Movie DB — Fast, Ad-Free Movie & TV Discovery | farkhanmaul.id"
+  description="Explore trending movies, TV shows, top-rated classics, trailers, cast credits, and streaming availability across Indonesia and global regions."
+  pageScript="/js/pages.js"
+>
+  {
+    hero && (
+      <section class="hero">
+        <img
+          src={backdropUrl(hero.backdrop_path, 'w1280')}
+          alt=""
+          width="1280"
+          height="720"
+          fetchpriority="high"
+          decoding="async"
+          class="hero-bg"
+        />
+        <div class="container hero-inner">
+          <span class="pill">Trending #1 Today</span>
+          <h1 class="hero-title">{mediaTitle(hero)}</h1>
+          <div class="hero-meta">
+            <span class="rating-inline">★ {(hero.vote_average || 0).toFixed(1)}</span>
+            <span>{mediaYear(hero)}</span>
+            <span>{hero.media_type === 'tv' ? 'TV Series' : 'Movie'}</span>
+          </div>
+          <p class="hero-overview">{hero.overview}</p>
+          <div class="btn-row">
+            <a href={mediaHref(hero)} class="btn btn-primary">Explore Details</a>
+            <a href="/movies" class="btn btn-secondary">Browse Catalog</a>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section" data-page="home">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="section-title">Trending Now</h2>
+        <div class="tabs" role="group" aria-label="Trending time window">
+          <button type="button" class="tab-btn active" data-trending-window="day" aria-pressed="true">Today</button>
+          <button type="button" class="tab-btn" data-trending-window="week" aria-pressed="false">This Week</button>
+        </div>
+      </div>
+      <div class="media-grid" id="trending-grid">
+        {trending.map((item, i) => <MediaCard item={item} showTypeBadge={true} eager={i < 6} />)}
+      </div>
+    </div>
+  </section>
+
+  {
+    genres.length > 0 && (
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title">Browse by Genre</h2>
+            <a href="/genres" class="section-link">All Genres →</a>
+          </div>
+          <div class="chip-list">
+            {genres.map((g) => (
+              <a href={`/genre/${g.id}`} class="chip">{g.name}</a>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    nowPlayingList.length > 0 && (
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title">Now Playing in Theaters</h2>
+            <a href="/movies?tab=now_playing" class="section-link">See All →</a>
+          </div>
+          <div class="media-grid">
+            {nowPlayingList.map((item) => <MediaCard item={item} type="movie" />)}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    upcomingList.length > 0 && (
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title">Coming Soon</h2>
+            <a href="/movies?tab=upcoming" class="section-link">See All →</a>
+          </div>
+          <div class="media-grid">
+            {upcomingList.map((item) => <MediaCard item={item} type="movie" />)}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    topRatedList.length > 0 && (
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title">Top Rated Movies</h2>
+            <a href="/top-rated" class="section-link">Full Top Rated →</a>
+          </div>
+          <div class="media-grid">
+            {topRatedList.map((item) => <MediaCard item={item} type="movie" />)}
+          </div>
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>

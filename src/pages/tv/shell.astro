@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="TV Series Details — Movie DB"
+  description="Explore TV series seasons, episodes, trailers, cast, and streaming availability."
+  pageScript="/js/detail.js"
+>
+  <div id="detail-root" data-detail-kind="tv">
+    <section class="section">
+      <div class="container">
+        <div class="status-box">Loading TV series details...</div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

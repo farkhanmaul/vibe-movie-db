@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /*/shell
+
+Sitemap: https://movie.farkhanmaul.id/sitemap-index.xml

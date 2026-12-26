@@ -1,27 +1,55 @@
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
-async function callGroq(apiKey, systemPrompt, userPrompt) {
-  const res = await fetch(GROQ_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
-      temperature: 0.3,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-    }),
-  });
-  if (!res.ok) throw new Error(`Groq HTTP ${res.status}`);
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content || '{}';
-  return JSON.parse(content);
+async function callLlm(env, systemPrompt, userPrompt) {
+  const attempts = [];
+  if (env.GROQ_API_KEY) {
+    attempts.push(
+      { url: GROQ_URL, key: env.GROQ_API_KEY, model: 'openai/gpt-oss-20b' },
+      { url: GROQ_URL, key: env.GROQ_API_KEY, model: 'qwen/qwen3.8-27b' }
+    );
+  }
+  if (env.OPENROUTER_API_KEY) {
+    attempts.push({
+      url: 'https://openrouter.ai/api/v1/chat/completions',
+      key: env.OPENROUTER_API_KEY,
+      model: 'openrouter/free',
+    });
+  }
+
+  let lastErr = 'No AI provider configured';
+  for (const a of attempts) {
+    try {
+      const res = await fetch(a.url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${a.key}`,
+          'Content-Type': 'application/json',
+          'User-Agent': 'MovieDB-Wrapped/1.0',
+        },
+        body: JSON.stringify({
+          model: a.model,
+          temperature: 0.3,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+        }),
+      });
+      if (!res.ok) {
+        lastErr = `${a.model} HTTP ${res.status}`;
+        continue;
+      }
+      const data = await res.json();
+      const content = data?.choices?.[0]?.message?.content || '';
+      const cleaned = content.replace(/^```json\s*|\s*```$/g, '').trim();
+      return { json: JSON.parse(cleaned), model: a.model };
+    } catch (e) {
+      lastErr = String(e?.message || e);
+    }
+  }
+  throw new Error(lastErr);
 }
 
 async function resolveTmdbTitle(token, item) {
@@ -101,10 +129,10 @@ export async function onRequestPost(context) {
 
     let parsedItems = [];
     let usedAi = false;
-    if (env.GROQ_API_KEY) {
+    if (env.GROQ_API_KEY || env.OPENROUTER_API_KEY) {
       try {
-        const aiOut = await callGroq(
-          env.GROQ_API_KEY,
+        const { json: aiOut } = await callLlm(
+          env,
           'You extract movie and TV show titles from messy user text (often Indonesian/English mixed with typos). Fix typos, expand shorthand like "dune 1 2" into separate titles ("Dune" 2021, "Dune: Part Two" 2024), ignore filler words like "dll", "nanti nyusul". Return ONLY JSON: {"items":[{"title":"Exact English TMDB Title","media_type":"movie"|"tv","year":2021}]}. Max 20 items.',
           rawText
         );
@@ -144,17 +172,17 @@ export async function onRequestPost(context) {
     if (!titles.length) {
       return Response.json({ ok: false, error: 'Daftar tontonan kosong.' }, { status: 400 });
     }
-    if (!env.GROQ_API_KEY) {
-      return Response.json({ ok: false, error: 'GROQ_API_KEY belum terkonfigurasi.' }, { status: 500 });
+    if (!env.GROQ_API_KEY && !env.OPENROUTER_API_KEY) {
+      return Response.json({ ok: false, error: 'AI key belum terkonfigurasi.' }, { status: 500 });
     }
 
     try {
-      const ai = await callGroq(
-        env.GROQ_API_KEY,
+      const { json: ai, model } = await callLlm(
+        env,
         'Kamu adalah kritikus film & analis selera nonton gaya Spotify Wrapped dalam Bahasa Indonesia yang cerdas, hangat, sedikit witty, dan akurat. Return ONLY JSON: {"persona":"2-4 kata julukan keren","tagline":"1 kalimat punchy","analysis":"2-3 kalimat analisa karakter tontonan berdasarkan genre/era/rating","recommendations":[{"title":"Judul Film/Series","year":2020,"reason":"1 kalimat alasan cocok"}]}. Berikan tepat 3 rekomendasi yang TIDAK ada di daftar user.',
         JSON.stringify({ period: body.period || 'All-Time', owner: body.owner || 'Kamu', stats, titles })
       );
-      return Response.json({ ok: true, ai }, { headers: { 'Cache-Control': 'no-store' } });
+      return Response.json({ ok: true, model, ai }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (err) {
       return Response.json({ ok: false, error: `Analisa AI gagal: ${String(err?.message || err)}` }, { status: 502 });
     }

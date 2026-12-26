@@ -1,0 +1,291 @@
+const TMDB_BASE = 'https://api.themoviedb.org/3';
+const SITE = 'https://movie.farkhanmaul.id';
+
+const ROUTE_SPECS = [
+  {
+    regex: /^\/movie\/(\d+)\/?$/,
+    shell: '/movie/shell/',
+    tmdb: (id) =>
+      `movie/${id}?language=en-US&append_to_response=credits,videos,similar,recommendations,watch/providers,release_dates`,
+    meta: (d, id) => {
+      const year = d.release_date ? ` (${d.release_date.slice(0, 4)})` : '';
+      const rating = d.vote_average ? ` · ★ ${d.vote_average.toFixed(1)}` : '';
+      return {
+        title: `${d.title || 'Movie'}${year}${rating} — Movie DB`,
+        description: (d.overview || `Details, cast, trailer, and streaming providers for ${d.title || 'this movie'}.`).slice(0, 160),
+        image: d.backdrop_path
+          ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`
+          : d.poster_path
+            ? `https://image.tmdb.org/t/p/w500${d.poster_path}`
+            : `${SITE}/favicon.svg`,
+        canonical: `${SITE}/movie/${id}`,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'Movie',
+          name: d.title,
+          datePublished: d.release_date || undefined,
+          description: d.overview || undefined,
+          image: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : undefined,
+          url: `${SITE}/movie/${id}`,
+          aggregateRating:
+            d.vote_count > 0
+              ? {
+                  '@type': 'AggregateRating',
+                  ratingValue: Number(d.vote_average?.toFixed(1) || 0),
+                  bestRating: 10,
+                  ratingCount: d.vote_count,
+                }
+              : undefined,
+        },
+      };
+    },
+  },
+  {
+    regex: /^\/tv\/(\d+)\/?$/,
+    shell: '/tv/shell/',
+    tmdb: (id) =>
+      `tv/${id}?language=en-US&append_to_response=credits,videos,similar,recommendations,watch/providers,content_ratings`,
+    meta: (d, id) => {
+      const year = d.first_air_date ? ` (${d.first_air_date.slice(0, 4)})` : '';
+      const rating = d.vote_average ? ` · ★ ${d.vote_average.toFixed(1)}` : '';
+      return {
+        title: `${d.name || 'TV Series'}${year}${rating} — Movie DB`,
+        description: (d.overview || `Seasons, episodes, cast, and streaming availability for ${d.name || 'this TV series'}.`).slice(0, 160),
+        image: d.backdrop_path
+          ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`
+          : d.poster_path
+            ? `https://image.tmdb.org/t/p/w500${d.poster_path}`
+            : `${SITE}/favicon.svg`,
+        canonical: `${SITE}/tv/${id}`,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'TVSeries',
+          name: d.name,
+          datePublished: d.first_air_date || undefined,
+          numberOfSeasons: d.number_of_seasons || undefined,
+          numberOfEpisodes: d.number_of_episodes || undefined,
+          description: d.overview || undefined,
+          image: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : undefined,
+          url: `${SITE}/tv/${id}`,
+        },
+      };
+    },
+  },
+  {
+    regex: /^\/(?:person|cast|crew)\/(\d+)\/?$/,
+    shell: '/person/shell/',
+    tmdb: (id) => `person/${id}?language=en-US&append_to_response=combined_credits`,
+    meta: (d, id) => ({
+      title: `${d.name || 'Person'} — Filmography & Credits | Movie DB`,
+      description: (d.biography || `Explore movies, TV shows, and credits for ${d.name || 'this person'}.`).slice(0, 160),
+      image: d.profile_path ? `https://image.tmdb.org/t/p/w500${d.profile_path}` : `${SITE}/favicon.svg`,
+      canonical: `${SITE}/person/${id}`,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'Person',
+        name: d.name,
+        jobTitle: d.known_for_department || undefined,
+        image: d.profile_path ? `https://image.tmdb.org/t/p/w500${d.profile_path}` : undefined,
+        url: `${SITE}/person/${id}`,
+      },
+    }),
+  },
+  {
+    regex: /^\/collection\/(\d+)\/?$/,
+    shell: '/collection/shell/',
+    tmdb: (id) => `collection/${id}?language=en-US`,
+    meta: (d, id) => ({
+      title: `${d.name || 'Collection'} — Franchise Guide | Movie DB`,
+      description: (d.overview || `Browse all movies in ${d.name || 'this collection'}.`).slice(0, 160),
+      image: d.backdrop_path
+        ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`
+        : `${SITE}/favicon.svg`,
+      canonical: `${SITE}/collection/${id}`,
+    }),
+  },
+  {
+    regex: /^\/company\/(\d+)\/?$/,
+    shell: '/company/shell/',
+    tmdb: (id) => `company/${id}`,
+    meta: (d, id) => ({
+      title: `${d.name || 'Production Studio'} — Movies | Movie DB`,
+      description: `Discover top movies produced by ${d.name || 'this studio'}${d.origin_country ? ` (${d.origin_country})` : ''}.`,
+      image: d.logo_path ? `https://image.tmdb.org/t/p/w500${d.logo_path}` : `${SITE}/favicon.svg`,
+      canonical: `${SITE}/company/${id}`,
+    }),
+  },
+  {
+    regex: /^\/genre\/(\d+)\/?$/,
+    shell: '/genre/shell/',
+    tmdb: () => `genre/movie/list?language=en-US`,
+    meta: (d, id) => {
+      const found = (d.genres || []).find((g) => String(g.id) === String(id));
+      const name = found?.name || `Genre #${id}`;
+      return {
+        title: `${name} Movies & TV Shows — Movie DB`,
+        description: `Explore popular and top-rated ${name} movies and TV series on movie.farkhanmaul.id.`,
+        image: `${SITE}/favicon.svg`,
+        canonical: `${SITE}/genre/${id}`,
+      };
+    },
+  },
+];
+
+function safeJsonForScript(obj) {
+  return JSON.stringify(obj)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+async function fetchTmdbCached(pathWithQuery, env, waitUntil) {
+  const url = `${TMDB_BASE}/${pathWithQuery}`;
+  const cache = caches.default;
+  const key = new Request(url, { method: 'GET' });
+  const hit = await cache.match(key);
+  if (hit) return hit.json();
+
+  const res = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${env.TMDB_READ_TOKEN}`,
+      Accept: 'application/json',
+    },
+  });
+  if (!res.ok) return null;
+  const text = await res.text();
+  waitUntil(
+    cache.put(
+      key,
+      new Response(text, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'public, max-age=3600, s-maxage=3600',
+        },
+      })
+    )
+  );
+  return JSON.parse(text);
+}
+
+export async function onRequest(context) {
+  const { request, env, next, waitUntil } = context;
+  const url = new URL(request.url);
+
+  // Redirect legacy /cast/:id or /crew/:id to canonical /person/:id
+  const legacyPerson = url.pathname.match(/^\/(?:cast|crew)\/(\d+)\/?$/);
+  if (legacyPerson) {
+    return Response.redirect(`${SITE}/person/${legacyPerson[1]}`, 301);
+  }
+
+  // Redirect legacy /tvshows or /toprated
+  if (url.pathname === '/tvshows' || url.pathname === '/tvshows/') {
+    return Response.redirect(`${SITE}/tv`, 301);
+  }
+  if (url.pathname === '/toprated' || url.pathname === '/toprated/') {
+    return Response.redirect(`${SITE}/top-rated`, 301);
+  }
+
+  for (const spec of ROUTE_SPECS) {
+    const match = url.pathname.match(spec.regex);
+    if (!match) continue;
+    const id = match[1];
+
+    let [assetRes, data] = await Promise.all([
+      env.ASSETS.fetch(new Request(new URL(spec.shell, url.origin))),
+      env.TMDB_READ_TOKEN ? fetchTmdbCached(spec.tmdb(id), env, waitUntil).catch(() => null) : Promise.resolve(null),
+    ]);
+
+    if (assetRes.status >= 300 && assetRes.status < 400) {
+      const loc = assetRes.headers.get('location');
+      if (loc) {
+        assetRes = await env.ASSETS.fetch(new Request(new URL(loc, url.origin)));
+      }
+    }
+
+    if (!data) {
+      return new Response(assetRes.body, {
+        status: 404,
+        headers: assetRes.headers,
+      });
+    }
+
+    const meta = spec.meta(data, id);
+    const payload = safeJsonForScript({ id, data });
+
+    let rewriter = new HTMLRewriter()
+      .on('title', {
+        element(el) {
+          el.setInnerContent(meta.title);
+        },
+      })
+      .on('meta[name="description"]', {
+        element(el) {
+          el.setAttribute('content', meta.description);
+        },
+      })
+      .on('meta[property="og:title"]', {
+        element(el) {
+          el.setAttribute('content', meta.title);
+        },
+      })
+      .on('meta[property="og:description"]', {
+        element(el) {
+          el.setAttribute('content', meta.description);
+        },
+      })
+      .on('meta[property="og:image"]', {
+        element(el) {
+          el.setAttribute('content', meta.image);
+        },
+      })
+      .on('meta[property="og:url"]', {
+        element(el) {
+          el.setAttribute('content', meta.canonical);
+        },
+      })
+      .on('meta[name="twitter:title"]', {
+        element(el) {
+          el.setAttribute('content', meta.title);
+        },
+      })
+      .on('meta[name="twitter:description"]', {
+        element(el) {
+          el.setAttribute('content', meta.description);
+        },
+      })
+      .on('meta[name="twitter:image"]', {
+        element(el) {
+          el.setAttribute('content', meta.image);
+        },
+      })
+      .on('link[rel="canonical"]', {
+        element(el) {
+          el.setAttribute('href', meta.canonical);
+        },
+      })
+      .on('head', {
+        element(el) {
+          if (meta.jsonLd) {
+            el.append(
+              `<script type="application/ld+json">${safeJsonForScript(meta.jsonLd)}</script>`,
+              { html: true }
+            );
+          }
+          el.append(
+            `<script id="tmdb-initial" type="application/json">${payload}</script>`,
+            { html: true }
+          );
+        },
+      });
+
+    const out = rewriter.transform(assetRes);
+    const headers = new Headers(out.headers);
+    headers.set('Cache-Control', 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400');
+    return new Response(out.body, { status: 200, headers });
+  }
+
+  return next();
+}

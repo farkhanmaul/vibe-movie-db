@@ -1,0 +1,39 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { fetchTmdbBuild, type TmdbGenre } from '../lib/tmdb';
+
+interface GenreRes {
+  genres: TmdbGenre[];
+}
+
+const [movieGenresRes, tvGenresRes] = await Promise.all([
+  fetchTmdbBuild<GenreRes>('/genre/movie/list'),
+  fetchTmdbBuild<GenreRes>('/genre/tv/list'),
+]);
+
+const movieGenres = movieGenresRes?.genres || [];
+const tvGenres = tvGenresRes?.genres || [];
+---
+
+<BaseLayout
+  title="Browse Movie & TV Genres | Movie DB"
+  description="Explore all official TMDB movie and TV genres from Action and Sci-Fi to Documentary and Animation."
+>
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <h1 class="section-title">Movie Genres</h1>
+      </div>
+      <div class="chip-list mb-16">
+        {movieGenres.map((g) => <a href={`/genre/${g.id}?type=movie`} class="chip">{g.name}</a>)}
+      </div>
+
+      <div class="section-head mt-16">
+        <h2 class="section-title">TV Series Genres</h2>
+      </div>
+      <div class="chip-list">
+        {tvGenres.map((g) => <a href={`/genre/${g.id}?type=tv`} class="chip">{g.name}</a>)}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

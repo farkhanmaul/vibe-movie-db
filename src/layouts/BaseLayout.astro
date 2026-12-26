@@ -1,0 +1,191 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  ogImage?: string;
+  noindex?: boolean;
+  pageScript?: string;
+}
+
+const {
+  title,
+  description,
+  canonical,
+  ogImage = 'https://movie.farkhanmaul.id/favicon.svg',
+  noindex = false,
+  pageScript,
+} = Astro.props;
+
+const pathname = Astro.url.pathname;
+const canonicalUrl = canonical || `https://movie.farkhanmaul.id${pathname === '/' ? '/' : pathname.replace(/\/$/, '')}`;
+
+const navLinks = [
+  { href: '/', label: 'Home' },
+  { href: '/movies', label: 'Movies' },
+  { href: '/tv', label: 'TV Shows' },
+  { href: '/top-rated', label: 'Top Rated' },
+  { href: '/genres', label: 'Genres' },
+];
+
+const isActive = (href: string) => {
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(`${href}/`);
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex,follow" />}
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#090d14" />
+
+    <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Movie DB · farkhanmaul.id" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script is:inline src="/js/theme-init.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container nav-bar">
+        <a href="/" class="brand" aria-label="Movie DB Home">
+          <img src="/favicon.svg" alt="" width="28" height="28" class="brand-mark" />
+          <span>MOVIE<span class="brand-accent">DB</span></span>
+        </a>
+
+        <nav class="nav-links" id="primary-nav" aria-label="Primary navigation">
+          {
+            navLinks.map((item) => (
+              <a
+                href={item.href}
+                class="nav-link"
+                aria-current={isActive(item.href) ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+
+        <div class="nav-actions">
+          <button
+            type="button"
+            class="search-trigger"
+            id="open-search-btn"
+            aria-label="Search movies, TV shows, and people"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <span class="search-label-text">Search...</span>
+            <span class="kbd" aria-hidden="true">/</span>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle-btn"
+            aria-label="Toggle light and dark theme"
+            title="Toggle theme"
+          >
+            <span id="theme-icon" aria-hidden="true">☀️</span>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn mobile-menu-btn"
+            id="mobile-menu-btn"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-controls="primary-nav"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <strong>movie.farkhanmaul.id</strong> · Built with Astro 7 &amp; Cloudflare Edge Proxy.<br />
+          <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+        </div>
+        <div class="footer-links">
+          <a href="/movies">Movies</a>
+          <a href="/tv">TV Shows</a>
+          <a href="/top-rated">Top Rated</a>
+          <a href="/genres">Genres</a>
+          <a href="/search">Search</a>
+          <a href="https://farkhanmaul.id" rel="noopener noreferrer">farkhanmaul.id</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Instant Search Modal -->
+    <div class="modal-backdrop" id="search-modal" hidden role="dialog" aria-modal="true" aria-label="Search movies, TV shows, and people">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+          <input
+            type="search"
+            id="modal-search-input"
+            class="modal-search-input"
+            placeholder="Search movies, TV shows, actors..."
+            autocomplete="off"
+          />
+          <button type="button" class="icon-btn" id="close-search-btn" aria-label="Close search">✕</button>
+        </div>
+        <div class="modal-results" id="modal-search-results">
+          <div class="status-box">Type at least 2 characters to search TMDB...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trailer Lightbox Modal -->
+    <div class="modal-backdrop" id="trailer-modal" hidden role="dialog" aria-modal="true" aria-label="Official trailer player">
+      <div class="modal-panel wide">
+        <div class="modal-head">
+          <strong id="trailer-title" class="flex-1">Official Trailer</strong>
+          <button type="button" class="icon-btn" id="close-trailer-btn" aria-label="Close trailer">✕</button>
+        </div>
+        <div class="trailer-wrap" id="trailer-container"></div>
+      </div>
+    </div>
+
+    <script is:inline src="/js/app.js" defer></script>
+    {pageScript && <script is:inline src={pageScript} defer></script>}
+  </body>
+</html>

@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MediaCard from '../components/MediaCard.astro';
+import { fetchTmdbBuild, type TmdbMediaItem } from '../lib/tmdb';
+
+interface ListRes {
+  results: TmdbMediaItem[];
+}
+
+const topMovies = (await fetchTmdbBuild<ListRes>('/movie/top_rated', { page: 1 }))?.results || [];
+const currentYear = new Date().getFullYear();
+const years = Array.from({ length: 65 }, (_, i) => currentYear - i);
+---
+
+<BaseLayout
+  title="Top Rated Movies & TV Shows of All Time | Movie DB"
+  description="Explore the highest-rated movies and TV series ranked by global TMDB audience votes, filterable by year."
+  pageScript="/js/pages.js"
+>
+  <section class="section" data-page="top-rated">
+    <div class="container">
+      <div class="section-head">
+        <h1 class="section-title">Top Rated</h1>
+        <div class="tabs" role="group" aria-label="Media type">
+          <button type="button" class="tab-btn active" data-tr-type="movie">Movies</button>
+          <button type="button" class="tab-btn" data-tr-type="tv">TV Shows</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="field">
+          <label for="tr-year">Filter by Year</label>
+          <select id="tr-year" class="select">
+            <option value="">All Time</option>
+            {years.map((y) => <option value={y}>{y}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div class="media-grid" id="tr-grid">
+        {topMovies.slice(0, 20).map((item, i) => <MediaCard item={item} type="movie" eager={i < 6} />)}
+      </div>
+
+      <div class="pagination">
+        <button type="button" class="btn btn-secondary" id="tr-prev" disabled>← Previous</button>
+        <span class="page-info" id="tr-page-info">Page 1</span>
+        <button type="button" class="btn btn-secondary" id="tr-next">Next →</button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

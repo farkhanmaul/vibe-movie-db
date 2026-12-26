@@ -1,3 +1,6 @@
-# https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /api/
+Disallow: /*/shell
+
+Sitemap: https://movie.farkhanmaul.id/sitemap-index.xml

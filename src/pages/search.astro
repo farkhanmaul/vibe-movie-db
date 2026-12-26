@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Search Movies, TV Shows & People | Movie DB"
+  description="Search the entire TMDB catalog for movies, TV series, actors, directors, and production studios."
+  pageScript="/js/pages.js"
+>
+  <section class="section" data-page="search">
+    <div class="container">
+      <div class="section-head">
+        <h1 class="section-title">Search Catalog</h1>
+        <div class="tabs" role="group" aria-label="Search scope">
+          <button type="button" class="tab-btn active" data-search-type="multi">All</button>
+          <button type="button" class="tab-btn" data-search-type="movie">Movies</button>
+          <button type="button" class="tab-btn" data-search-type="tv">TV Shows</button>
+          <button type="button" class="tab-btn" data-search-type="person">People</button>
+        </div>
+      </div>
+
+      <form class="filter-bar" id="search-page-form">
+        <div class="field flex-1">
+          <label for="search-page-input">Keywords</label>
+          <input
+            type="search"
+            id="search-page-input"
+            class="input"
+            placeholder="e.g. Interstellar, Breaking Bad, Christopher Nolan..."
+            autocomplete="off"
+          />
+        </div>
+      </form>
+
+      <div id="search-page-results">
+        <div class="status-box">Enter a movie title, TV show, or person name above.</div>
+      </div>
+
+      <div class="pagination" id="search-pagination" hidden>
+        <button type="button" class="btn btn-secondary" id="sp-prev" disabled>← Previous</button>
+        <span class="page-info" id="sp-page-info">Page 1</span>
+        <button type="button" class="btn btn-secondary" id="sp-next">Next →</button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

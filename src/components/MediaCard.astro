@@ -1,0 +1,37 @@
+---
+import { mediaHref, mediaTitle, mediaYear, posterUrl, type TmdbMediaItem } from '../lib/tmdb';
+
+interface Props {
+  item: TmdbMediaItem;
+  type?: 'movie' | 'tv';
+  showTypeBadge?: boolean;
+  eager?: boolean;
+}
+
+const { item, type = 'movie', showTypeBadge = false, eager = false } = Astro.props;
+const title = mediaTitle(item);
+const year = mediaYear(item);
+const href = mediaHref(item, type);
+const score = typeof item.vote_average === 'number' && item.vote_average > 0 ? item.vote_average.toFixed(1) : 'NR';
+const badgeLabel = item.media_type === 'tv' || type === 'tv' ? 'TV' : 'Movie';
+---
+
+<a href={href} class="media-card">
+  <div class="poster-wrap">
+    <img
+      src={posterUrl(item.poster_path, 'w342')}
+      alt={title}
+      width="342"
+      height="513"
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      class="poster-img"
+    />
+    {showTypeBadge && <span class="card-type">{badgeLabel}</span>}
+    <span class="card-badge" aria-label={`Rating ${score}`}>★ {score}</span>
+  </div>
+  <div class="card-body">
+    <h3 class="card-title">{title}</h3>
+    <span class="card-sub">{year}</span>
+  </div>
+</a>

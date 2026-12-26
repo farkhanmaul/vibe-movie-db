@@ -1,24 +1,5 @@
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#e50914;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#b20710;stop-opacity:1" />
-    </linearGradient>
-  </defs>
-  
-  <!-- Background -->
-  <rect width="32" height="32" rx="6" fill="url(#bgGradient)"/>
-  
-  <!-- Film reel design -->
-  <circle cx="16" cy="16" r="12" fill="none" stroke="white" stroke-width="1.5"/>
-  <circle cx="16" cy="16" r="3" fill="white"/>
-  
-  <!-- Film reel holes -->
-  <circle cx="10" cy="10" r="1.5" fill="white"/>
-  <circle cx="22" cy="10" r="1.5" fill="white"/>
-  <circle cx="10" cy="22" r="1.5" fill="white"/>
-  <circle cx="22" cy="22" r="1.5" fill="white"/>
-  
-  <!-- Play button in center -->
-  <polygon points="14,12 20,16 14,20" fill="#e50914"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#0b0f17"/>
+  <rect x="4" y="4" width="56" height="56" rx="13" stroke="#e11d48" stroke-width="2.5" stroke-opacity="0.55"/>
+  <path d="M24 20.5c0-1.6 1.75-2.6 3.12-1.78l18.5 11.1c1.34.8 1.34 2.76 0 3.56l-18.5 11.1C25.75 45.3 24 44.3 24 42.7V20.5Z" fill="#f43f5e"/>
 </svg>

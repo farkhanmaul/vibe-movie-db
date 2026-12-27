@@ -153,9 +153,15 @@ const genres = genresRes?.genres || [];
         <div class="container">
           <div class="section-head">
             <h2 class="section-title">Now Playing in Theaters</h2>
-            <a href="/movies?tab=now_playing" class="section-link">See All →</a>
+            <div class="rail-head-right">
+              <div class="rail-nav">
+                <button type="button" class="rail-btn" data-rail-prev="rail-now" aria-label="Scroll left">‹</button>
+                <button type="button" class="rail-btn" data-rail-next="rail-now" aria-label="Scroll right">›</button>
+              </div>
+              <a href="/movies?tab=now_playing" class="section-link">See All →</a>
+            </div>
           </div>
-          <div class="media-grid">
+          <div class="media-rail" id="rail-now">
             {nowPlayingList.map((item) => <MediaCard item={item} type="movie" />)}
           </div>
         </div>
@@ -169,9 +175,15 @@ const genres = genresRes?.genres || [];
         <div class="container">
           <div class="section-head">
             <h2 class="section-title">Coming Soon</h2>
-            <a href="/movies?tab=upcoming" class="section-link">See All →</a>
+            <div class="rail-head-right">
+              <div class="rail-nav">
+                <button type="button" class="rail-btn" data-rail-prev="rail-up" aria-label="Scroll left">‹</button>
+                <button type="button" class="rail-btn" data-rail-next="rail-up" aria-label="Scroll right">›</button>
+              </div>
+              <a href="/movies?tab=upcoming" class="section-link">See All →</a>
+            </div>
           </div>
-          <div class="media-grid">
+          <div class="media-rail" id="rail-up">
             {upcomingList.map((item) => <MediaCard item={item} type="movie" />)}
           </div>
         </div>
@@ -185,9 +197,15 @@ const genres = genresRes?.genres || [];
         <div class="container">
           <div class="section-head">
             <h2 class="section-title">Top Rated Classics</h2>
-            <a href="/top-rated" class="section-link">Full Ranked List →</a>
+            <div class="rail-head-right">
+              <div class="rail-nav">
+                <button type="button" class="rail-btn" data-rail-prev="rail-top" aria-label="Scroll left">‹</button>
+                <button type="button" class="rail-btn" data-rail-next="rail-top" aria-label="Scroll right">›</button>
+              </div>
+              <a href="/top-rated" class="section-link">Full Ranked List →</a>
+            </div>
           </div>
-          <div class="media-grid">
+          <div class="media-rail" id="rail-top">
             {topRatedList.map((item) => <MediaCard item={item} type="movie" />)}
           </div>
         </div>

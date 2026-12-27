@@ -49,6 +49,10 @@ const years = Array.from({ length: 75 }, (_, i) => currentYear - i);
 
       <div class="catalog-layout">
         <div class="catalog-main">
+          <div class="results-toolbar" id="tr-toolbar">
+            <span class="results-count" id="tr-count">Showing top 20 verified classics (5,000+ votes)</span>
+            <div class="active-chips" id="tr-chips"></div>
+          </div>
           <div class="rank-list" id="tr-list">
             {
               topMovies.map((item, i) => {

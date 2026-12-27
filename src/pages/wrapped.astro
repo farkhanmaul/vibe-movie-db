@@ -283,6 +283,7 @@ const archetypes = [
           </div>
         </div>
         <p class="overview ai-copy" id="w-analysis-text"></p>
+        <div class="hot-take-banner" id="w-hot-take" hidden></div>
         <div class="rec-grid" id="w-recs-grid"></div>
       </article>
 
@@ -311,6 +312,10 @@ const archetypes = [
           <div>
             <h2 class="section-title" id="w-grid-heading">Watched Movies &amp; Series</h2>
             <span class="card-sub" id="w-grid-sub"></span>
+          </div>
+          <div class="tabs" id="w-year-filter-tabs" role="group" aria-label="Filter collection by watch year" hidden>
+            <button type="button" class="tab-btn active" data-w-scope="all">All Titles</button>
+            <button type="button" class="tab-btn" data-w-scope="2026">2026 Only</button>
           </div>
         </div>
         <div class="media-grid wrapped-media-grid" id="w-media-grid"></div>

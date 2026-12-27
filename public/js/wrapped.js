@@ -73,6 +73,7 @@
   let mode = 'farkhan';
   let sharedState = null;
   let previewArchKey = null;
+  let watchScope = 'all'; // 'all' | '2026'
 
   function loadCustom() {
     try {
@@ -88,12 +89,35 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(customData));
     } catch {}
+    M.wrapped?.syncNavBadge?.();
   };
 
   function currentState() {
-    if (mode === 'shared' && sharedState) return sharedState;
-    if (mode === 'custom') return customData;
-    return farkhanData;
+    const base = mode === 'shared' && sharedState ? sharedState : mode === 'custom' ? customData : farkhanData;
+    if (mode === 'custom' && watchScope === '2026') {
+      return { ...base, period: '2026 Wrapped', items: (base.items || []).filter((x) => x.watched2026) };
+    }
+    return base;
+  }
+
+  function computeHotTake(items) {
+    const rated = (items || []).filter((x) => Number(x.myRating) > 0 && Number(x.rating) > 0);
+    if (!rated.length) return null;
+    let best = null;
+    for (const it of rated) {
+      const diff = Number((Number(it.myRating) - Number(it.rating)).toFixed(1));
+      if (!best || Math.abs(diff) > Math.abs(best.diff)) {
+        best = { title: it.title, myRating: Number(it.myRating), tmdb: Number(it.rating), diff };
+      }
+    }
+    if (!best) return null;
+    if (best.diff >= 0.8) {
+      return `🔥 Hot Take: You rated ${best.title} ★${best.myRating} vs TMDB ★${best.tmdb} (+${best.diff})!`;
+    }
+    if (best.diff <= -0.8) {
+      return `🎯 Tough Critic: You rated ${best.title} ★${best.myRating} vs TMDB ★${best.tmdb} (${best.diff})`;
+    }
+    return `🤝 Crowd Sync: Your ★${best.myRating} on ${best.title} matches TMDB's ★${best.tmdb} closely!`;
   }
 
   function detectArchetype(topGenres) {
@@ -267,6 +291,16 @@
     set('w-analysis-text', s.analysis);
     set('ai-analysis-badge', 'Auto Analysis · Click "AI Taste Review" for tailored recommendations');
 
+    const hotTake = computeHotTake(st.items || []);
+    const hotTakeEl = document.getElementById('w-hot-take');
+    if (hotTakeEl) {
+      hotTakeEl.hidden = !hotTake;
+      if (hotTake) hotTakeEl.textContent = hotTake;
+    }
+
+    const scopeTabs = document.getElementById('w-year-filter-tabs');
+    if (scopeTabs) scopeTabs.hidden = mode !== 'custom' || !customData.items.length;
+
     const heroTry = document.getElementById('hero-try-btn');
     if (heroTry) {
       heroTry.textContent = mode === 'custom' ? '➕ Add More Titles' : '✨ Find Your Archetype';
@@ -320,25 +354,39 @@
         grid.innerHTML = '<div class="status-box">No titles yet. Try a 1-click starter pack above or paste your favorites!</div>';
       } else {
         grid.innerHTML = st.items
-          .map((item, idx) => {
+          .map((item) => {
             const href = `/${item.media_type === 'tv' ? 'tv' : 'movie'}/${item.id}`;
+            const rawIdx = customData.items.findIndex((x) => x.id === item.id && x.media_type === item.media_type);
             const rm =
               mode === 'custom'
-                ? `<button type="button" class="remove-item-btn" data-remove-idx="${idx}" title="Remove" aria-label="Remove ${M.esc(item.title)}">×</button>`
+                ? `<button type="button" class="remove-item-btn" data-remove-idx="${rawIdx}" title="Remove" aria-label="Remove ${M.esc(item.title)}">×</button>`
+                : '';
+            const myControls =
+              mode === 'custom'
+                ? `<div class="watched-meta-bar">
+                    <button type="button" class="tag-2026-btn ${item.watched2026 ? 'is-2026' : ''}" data-toggle-2026="${rawIdx}">${item.watched2026 ? '✓ 2026' : '+ 2026'}</button>
+                    <select class="my-rating-select" data-my-rating="${rawIdx}" aria-label="Your rating for ${M.esc(item.title)}">
+                      <option value="">My ★</option>
+                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${Number(item.myRating) === n ? 'selected' : ''}>★ ${n}</option>`).join('')}
+                    </select>
+                  </div>`
                 : '';
             return `
               <div class="watched-card-wrap">
                 ${rm}
-                <a href="${href}" class="media-card">
-                  <div class="poster-wrap">
-                    <img src="${M.esc(M.poster(item.poster_path))}" alt="${M.esc(item.title)}" width="342" height="513" loading="lazy" class="poster-img" />
-                    <span class="card-badge">★ ${M.esc(item.rating || 'NR')}</span>
-                  </div>
-                  <div class="card-body">
-                    <h3 class="card-title">${M.esc(item.title)}</h3>
-                    <span class="card-sub">${M.esc(item.year)} · ${M.esc((item.genres || []).slice(0, 2).join(', '))}</span>
-                  </div>
-                </a>
+                <div class="media-card">
+                  <a href="${href}">
+                    <div class="poster-wrap">
+                      <img src="${M.esc(M.poster(item.poster_path))}" alt="${M.esc(item.title)}" width="342" height="513" loading="lazy" class="poster-img" />
+                      <span class="card-badge">★ ${M.esc(item.rating || 'NR')}</span>
+                    </div>
+                    <div class="card-body">
+                      <h3 class="card-title">${M.esc(item.title)}</h3>
+                      <span class="card-sub">${M.esc(item.year)} · ${M.esc((item.genres || []).slice(0, 2).join(', '))}</span>
+                    </div>
+                  </a>
+                  ${myControls}
+                </div>
               </div>`;
           })
           .join('');
@@ -348,9 +396,32 @@
             btn.addEventListener('click', (e) => {
               e.preventDefault();
               e.stopPropagation();
-              customData.items.splice(Number(btn.dataset.removeIdx), 1);
-              saveCustom();
-              render();
+              const idx = Number(btn.dataset.removeIdx);
+              if (idx >= 0) {
+                customData.items.splice(idx, 1);
+                saveCustom();
+                render();
+              }
+            });
+          });
+          grid.querySelectorAll('[data-toggle-2026]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const idx = Number(btn.dataset.toggle2026);
+              if (customData.items[idx]) {
+                customData.items[idx].watched2026 = !customData.items[idx].watched2026;
+                saveCustom();
+                render();
+              }
+            });
+          });
+          grid.querySelectorAll('[data-my-rating]').forEach((sel) => {
+            sel.addEventListener('change', () => {
+              const idx = Number(sel.dataset.myRating);
+              if (customData.items[idx]) {
+                customData.items[idx].myRating = sel.value ? Number(sel.value) : null;
+                saveCustom();
+                render();
+              }
             });
           });
         }
@@ -598,19 +669,26 @@
         ctx.fill();
       });
 
+      const hotTakeLine = computeHotTake(st.items || []);
       ctx.fillStyle = '#ffffff';
       ctx.font = `400 40px ${DISPLAY}`;
-      ctx.fillText('TOP HIGHLIGHTS', 64, 1666);
+      ctx.fillText(hotTakeLine ? 'TOP HIGHLIGHTS & HOT TAKE' : 'TOP HIGHLIGHTS', 64, 1666);
 
-      st.items.slice(0, 3).forEach((item, i) => {
+      st.items.slice(0, hotTakeLine ? 2 : 3).forEach((item, i) => {
         const y = 1712 + i * 42;
         ctx.fillStyle = acc1;
         ctx.font = `400 32px ${DISPLAY}`;
         ctx.fillText(`0${i + 1}`, 64, y);
         ctx.fillStyle = '#e5e7eb';
         ctx.font = `600 24px ${SANS}`;
-        ctx.fillText(`${item.title} (${item.year}) · ★${item.rating}`, 114, y - 2, 896);
+        const myTag = item.myRating ? ` · My ★${item.myRating}` : '';
+        ctx.fillText(`${item.title} (${item.year}) · ★${item.rating}${myTag}`, 114, y - 2, 896);
       });
+      if (hotTakeLine) {
+        ctx.fillStyle = acc2;
+        ctx.font = `800 23px ${SANS}`;
+        ctx.fillText(hotTakeLine, 64, 1798, 952);
+      }
 
       ctx.fillStyle = 'rgba(255,255,255,0.08)';
       ctx.beginPath();
@@ -694,6 +772,14 @@
   tabC?.addEventListener('click', () => setTab('custom'));
   document.getElementById('hero-try-btn')?.addEventListener('click', () => setTab('custom', true));
   document.getElementById('gallery-try-btn')?.addEventListener('click', () => setTab('custom', true));
+
+  document.querySelectorAll('[data-w-scope]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      watchScope = btn.dataset.wScope || 'all';
+      document.querySelectorAll('[data-w-scope]').forEach((b) => b.classList.toggle('active', b === btn));
+      render();
+    });
+  });
 
   document.querySelectorAll('[data-preview-arch]').forEach((card) => {
     card.addEventListener('click', () => {

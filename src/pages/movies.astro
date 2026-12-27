@@ -43,6 +43,10 @@ const years = Array.from({ length: 50 }, (_, i) => currentYear - i);
 
       <div class="catalog-layout">
         <div class="catalog-main">
+          <div class="results-toolbar" id="discover-toolbar">
+            <span class="results-count" id="discover-count">Showing popular movies</span>
+            <div class="active-chips" id="discover-chips"></div>
+          </div>
           <div class="media-grid" id="discover-grid">
             {movies.map((item, i) => <MediaCard item={item} type="movie" eager={i < 6} />)}
           </div>

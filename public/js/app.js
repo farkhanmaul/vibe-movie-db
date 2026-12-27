@@ -64,6 +64,75 @@
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
   }
 
+  function skeletonCards(n = 12) {
+    return Array.from(
+      { length: n },
+      () => `
+      <div class="skel-card" aria-hidden="true">
+        <div class="skel skel-poster"></div>
+        <div class="skel-body">
+          <div class="skel skel-line"></div>
+          <div class="skel skel-line-sm"></div>
+        </div>
+      </div>`
+    ).join('');
+  }
+
+  function skeletonRanks(n = 8) {
+    return Array.from({ length: n }, () => '<div class="skel skel-rank-row" aria-hidden="true"></div>').join('');
+  }
+
+  // Shared Cinema Wrapped LocalStorage Store (connects Detail pages <-> /wrapped)
+  const WRAPPED_KEY = 'mdb-custom-wrapped-v2';
+  const wrappedStore = {
+    load() {
+      try {
+        const s = JSON.parse(localStorage.getItem(WRAPPED_KEY) || 'null');
+        if (s && Array.isArray(s.items)) return s;
+      } catch {}
+      return { owner: 'You', period: '2026 Wrapped', items: [] };
+    },
+    save(data) {
+      try {
+        localStorage.setItem(WRAPPED_KEY, JSON.stringify(data));
+      } catch {}
+      this.syncNavBadge();
+    },
+    has(type, id) {
+      return this.load().items.some((x) => x.media_type === type && Number(x.id) === Number(id));
+    },
+    toggle(item) {
+      const data = this.load();
+      const idx = data.items.findIndex((x) => x.media_type === item.media_type && Number(x.id) === Number(item.id));
+      let added = false;
+      if (idx >= 0) {
+        data.items.splice(idx, 1);
+      } else {
+        data.items.push(item);
+        added = true;
+      }
+      this.save(data);
+      return { added, count: data.items.length };
+    },
+    syncNavBadge() {
+      const link = document.querySelector('.nav-links a[href="/wrapped"]');
+      if (!link) return;
+      const count = this.load().items.length;
+      let badge = link.querySelector('.nav-count-badge');
+      if (count > 0) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'nav-count-badge';
+          link.appendChild(badge);
+        }
+        badge.textContent = String(count);
+      } else if (badge) {
+        badge.remove();
+      }
+    },
+  };
+  wrappedStore.syncNavBadge();
+
   // Theme toggle
   const themeBtn = document.getElementById('theme-toggle-btn');
   const themeIcon = document.getElementById('theme-icon');
@@ -213,5 +282,8 @@
     formatRuntime,
     formatMoney,
     openTrailer,
+    skeletonCards,
+    skeletonRanks,
+    wrapped: wrappedStore,
   };
 })();

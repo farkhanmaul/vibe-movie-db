@@ -2,7 +2,7 @@
   const M = window.MDB;
   if (!M) return;
 
-  // 1. HOME: Trending Today / This Week toggle
+  // 1. HOME: Trending Today / This Week toggle + Horizontal Poster Rail arrows
   const homeSec = document.querySelector('[data-page="home"]');
   if (homeSec) {
     const grid = document.getElementById('trending-grid');
@@ -14,7 +14,7 @@
           b.setAttribute('aria-pressed', String(b === btn));
         });
         if (!grid) return;
-        grid.innerHTML = '<div class="status-box">Loading trending titles...</div>';
+        grid.innerHTML = M.skeletonCards(12);
         try {
           const data = await M.api(`trending/all/${win}`);
           const list = (data.results || []).filter((x) => x.media_type !== 'person').slice(0, 12);
@@ -22,6 +22,16 @@
         } catch {
           grid.innerHTML = '<div class="status-box">Failed to load trending titles.</div>';
         }
+      });
+    });
+
+    document.querySelectorAll('[data-rail-prev], [data-rail-next]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.railPrev || btn.dataset.railNext;
+        const rail = document.getElementById(id);
+        if (!rail) return;
+        const dir = btn.dataset.railPrev ? -1 : 1;
+        rail.scrollBy({ left: dir * Math.max(320, Math.round(rail.clientWidth * 0.78)), behavior: 'smooth' });
       });
     });
   }
@@ -38,6 +48,8 @@
     const ratingEl = document.getElementById('filter-rating');
     const sortEl = document.getElementById('filter-sort');
     const resetBtn = document.getElementById('filter-reset');
+    const countEl = document.getElementById('discover-count');
+    const chipsEl = document.getElementById('discover-chips');
     const prevBtn = document.getElementById('prev-page');
     const nextBtn = document.getElementById('next-page');
     const pageInfo = document.getElementById('page-info');
@@ -55,9 +67,37 @@
           (sortEl?.value && sortEl.value !== 'popularity.desc')
       );
 
+    function renderDiscoverChips() {
+      if (!chipsEl) return;
+      const chips = [];
+      if (searchEl?.value.trim()) chips.push(['search', `Search: "${searchEl.value.trim()}"`]);
+      if (genreEl?.value) chips.push(['genre', `Genre: ${genreEl.options[genreEl.selectedIndex]?.text || ''}`]);
+      if (yearEl?.value) chips.push(['year', `Year: ${yearEl.value}`]);
+      if (ratingEl?.value) chips.push(['rating', `Rating: ★ ${ratingEl.value}+`]);
+      if (sortEl?.value && sortEl.value !== 'popularity.desc') {
+        chips.push(['sort', `Sort: ${sortEl.options[sortEl.selectedIndex]?.text || ''}`]);
+      }
+      chipsEl.innerHTML = chips
+        .map(([k, lbl]) => `<button type="button" class="active-chip" data-clear-filter="${k}">${M.esc(lbl)} ×</button>`)
+        .join('');
+      chipsEl.querySelectorAll('[data-clear-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.clearFilter;
+          if (k === 'search' && searchEl) searchEl.value = '';
+          if (k === 'genre' && genreEl) genreEl.value = '';
+          if (k === 'year' && yearEl) yearEl.value = '';
+          if (k === 'rating' && ratingEl) ratingEl.value = '';
+          if (k === 'sort' && sortEl) sortEl.value = 'popularity.desc';
+          page = 1;
+          loadDiscover();
+        });
+      });
+    }
+
     async function loadDiscover() {
       if (!grid) return;
-      grid.innerHTML = '<div class="status-box">Loading catalog...</div>';
+      renderDiscoverChips();
+      grid.innerHTML = M.skeletonCards(12);
       try {
         let data;
         const q = searchEl?.value.trim() || '';
@@ -100,6 +140,10 @@
         }
 
         totalPages = Math.min(data.total_pages || 1, 500);
+        const totalRes = Number(data.total_results || items.length).toLocaleString();
+        if (countEl) {
+          countEl.textContent = `Showing ${items.length} of ${totalRes} ${mediaType === 'tv' ? 'TV shows' : 'movies'}`;
+        }
         grid.innerHTML = items.length
           ? items.map((x) => M.cardHtml(x, mediaType, false)).join('')
           : '<div class="status-box">No titles match your search or filters.</div>';
@@ -189,6 +233,8 @@
     const genreEl = document.getElementById('tr-genre');
     const yearEl = document.getElementById('tr-year');
     const resetBtn = document.getElementById('tr-reset');
+    const countEl = document.getElementById('tr-count');
+    const chipsEl = document.getElementById('tr-chips');
     const prevBtn = document.getElementById('tr-prev');
     const nextBtn = document.getElementById('tr-next');
     const pageInfo = document.getElementById('tr-page-info');
@@ -196,6 +242,30 @@
     let page = 1;
     let totalPages = 500;
     let genreCache = {};
+
+    function renderTrChips() {
+      if (!chipsEl) return;
+      const defVotes = type === 'tv' ? '2000' : '5000';
+      const chips = [];
+      if (minVotesEl?.value && minVotesEl.value !== defVotes) {
+        chips.push(['votes', `Min Votes: ${Number(minVotesEl.value).toLocaleString()}+`]);
+      }
+      if (genreEl?.value) chips.push(['genre', `Genre: ${genreEl.options[genreEl.selectedIndex]?.text || ''}`]);
+      if (yearEl?.value) chips.push(['year', `Year: ${yearEl.value}`]);
+      chipsEl.innerHTML = chips
+        .map(([k, lbl]) => `<button type="button" class="active-chip" data-clear-tr="${k}">${M.esc(lbl)} ×</button>`)
+        .join('');
+      chipsEl.querySelectorAll('[data-clear-tr]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.clearTr;
+          if (k === 'votes' && minVotesEl) minVotesEl.value = defVotes;
+          if (k === 'genre' && genreEl) genreEl.value = '';
+          if (k === 'year' && yearEl) yearEl.value = '';
+          page = 1;
+          loadTopRated();
+        });
+      });
+    }
 
     async function getGenreMap(t) {
       if (genreCache[t]) return genreCache[t];
@@ -242,7 +312,8 @@
 
     async function loadTopRated() {
       if (!listEl) return;
-      listEl.innerHTML = '<div class="status-box">Loading ranked leaderboard...</div>';
+      renderTrChips();
+      listEl.innerHTML = M.skeletonRanks(8);
       try {
         const minVotes = Number(minVotesEl?.value || (type === 'tv' ? 2000 : 5000));
         const params = {
@@ -258,6 +329,10 @@
         const items = data.results || [];
         totalPages = Math.min(data.total_pages || 1, 500);
         const offset = (page - 1) * 20;
+        const totalRes = Number(data.total_results || items.length).toLocaleString();
+        if (countEl) {
+          countEl.textContent = `Ranked #${offset + 1}–${offset + items.length} of ${totalRes} (${minVotes.toLocaleString()}+ votes)`;
+        }
         listEl.innerHTML = items.length
           ? items.map((x, idx) => renderRankRow(x, offset + idx + 1, type, gMap)).join('')
           : '<div class="status-box">No titles match these criteria. Try lowering the minimum votes threshold.</div>';
@@ -342,7 +417,7 @@
       nextUrl.searchParams.set('q', q);
       window.history.replaceState({}, '', nextUrl);
 
-      if (resultsEl) resultsEl.innerHTML = '<div class="status-box">Searching TMDB...</div>';
+      if (resultsEl) resultsEl.innerHTML = `<div class="media-grid">${M.skeletonCards(10)}</div>`;
       try {
         const data = await M.api(`search/${scope}`, { query: q, page });
         const items = data.results || [];

@@ -87,6 +87,21 @@
       .join('');
   }
 
+  function bindWrappedToggle(item) {
+    const btn = document.getElementById('toggle-wrapped-btn');
+    if (!btn || !M.wrapped) return;
+    const sync = () => {
+      const active = M.wrapped.has(item.media_type, item.id);
+      btn.textContent = active ? '✓ In My Wrapped' : '+ Add to Wrapped';
+      btn.classList.toggle('btn-wrapped-added', active);
+    };
+    sync();
+    btn.addEventListener('click', () => {
+      M.wrapped.toggle(item);
+      sync();
+    });
+  }
+
   function bindProviders(providersObj) {
     const box = document.getElementById('providers-box');
     if (!box) return;
@@ -179,6 +194,7 @@
             <p class="overview">${M.esc(d.overview || 'No synopsis available.')}</p>
             <div class="btn-row">
               ${trailer ? `<button type="button" class="btn btn-primary" id="play-trailer-btn">▶ Watch Trailer</button>` : ''}
+              <button type="button" class="btn btn-secondary" id="toggle-wrapped-btn">+ Add to Wrapped</button>
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
             </div>
             <div class="stat-grid">
@@ -252,6 +268,17 @@
         M.openTrailer(trailer.key, `${d.title} — ${trailer.name}`);
       });
     }
+    bindWrappedToggle({
+      id: d.id,
+      media_type: 'movie',
+      title: d.title,
+      year: parseInt((d.release_date || '2020').slice(0, 4), 10) || 2020,
+      rating: Number(Number(d.vote_average || 0).toFixed(1)),
+      runtime: Math.round(d.runtime || 115),
+      genres: (d.genres || []).map((g) => g.name),
+      poster_path: d.poster_path || null,
+      watched2026: true,
+    });
     bindProviders(providers);
   }
 
@@ -287,6 +314,7 @@
             <p class="overview">${M.esc(d.overview || 'No synopsis available.')}</p>
             <div class="btn-row">
               ${trailer ? `<button type="button" class="btn btn-primary" id="play-trailer-btn">▶ Watch Trailer</button>` : ''}
+              <button type="button" class="btn btn-secondary" id="toggle-wrapped-btn">+ Add to Wrapped</button>
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
             </div>
             <div class="stat-grid">
@@ -352,6 +380,18 @@
         M.openTrailer(trailer.key, `${d.name} — ${trailer.name}`);
       });
     }
+    const epRun = (d.episode_run_time && d.episode_run_time[0]) || 48;
+    bindWrappedToggle({
+      id: d.id,
+      media_type: 'tv',
+      title: d.name,
+      year: parseInt((d.first_air_date || '2020').slice(0, 4), 10) || 2020,
+      rating: Number(Number(d.vote_average || 0).toFixed(1)),
+      runtime: Math.round(epRun * Math.min(d.number_of_episodes || 8, 16)),
+      genres: (d.genres || []).map((g) => g.name),
+      poster_path: d.poster_path || null,
+      watched2026: true,
+    });
     bindProviders(providers);
 
     root.querySelectorAll('details[data-season-num]').forEach((details) => {
@@ -565,7 +605,7 @@
     const pageInfo = document.getElementById('g-page-info');
 
     async function load() {
-      grid.innerHTML = '<div class="status-box">Loading...</div>';
+      grid.innerHTML = M.skeletonCards(10);
       const params = { with_genres: id, sort_by: sort, page };
       if (sort === 'vote_average.desc') params['vote_count.gte'] = type === 'tv' ? 500 : 1000;
       const data = await M.api(`discover/${type}`, params);

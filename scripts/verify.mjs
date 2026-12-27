@@ -36,6 +36,7 @@ const requiredFiles = [
   'images/archetypes/penghibur.webp',
   'images/archetypes/misteri.webp',
   'fonts/bebas-neue-400.woff2',
+  'fonts/plus-jakarta-400.woff2',
   'fonts/plus-jakarta-600.woff2',
   'fonts/plus-jakarta-800.woff2',
   'movie/shell/index.html',

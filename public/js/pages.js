@@ -43,6 +43,7 @@
     const grid = document.getElementById('discover-grid');
     const formEl = document.getElementById('discover-form');
     const searchEl = document.getElementById('filter-search');
+    const providerEl = document.getElementById('filter-provider');
     const genreEl = document.getElementById('filter-genre');
     const yearEl = document.getElementById('filter-year');
     const ratingEl = document.getElementById('filter-rating');
@@ -61,7 +62,8 @@
 
     const hasFilters = () =>
       Boolean(
-        genreEl?.value ||
+        providerEl?.value ||
+          genreEl?.value ||
           yearEl?.value ||
           ratingEl?.value ||
           (sortEl?.value && sortEl.value !== 'popularity.desc')
@@ -71,6 +73,7 @@
       if (!chipsEl) return;
       const chips = [];
       if (searchEl?.value.trim()) chips.push(['search', `Search: "${searchEl.value.trim()}"`]);
+      if (providerEl?.value) chips.push(['provider', `Streaming ID: ${providerEl.options[providerEl.selectedIndex]?.text || ''}`]);
       if (genreEl?.value) chips.push(['genre', `Genre: ${genreEl.options[genreEl.selectedIndex]?.text || ''}`]);
       if (yearEl?.value) chips.push(['year', `Year: ${yearEl.value}`]);
       if (ratingEl?.value) chips.push(['rating', `Rating: ★ ${ratingEl.value}+`]);
@@ -84,6 +87,7 @@
         btn.addEventListener('click', () => {
           const k = btn.dataset.clearFilter;
           if (k === 'search' && searchEl) searchEl.value = '';
+          if (k === 'provider' && providerEl) providerEl.value = '';
           if (k === 'genre' && genreEl) genreEl.value = '';
           if (k === 'year' && yearEl) yearEl.value = '';
           if (k === 'rating' && ratingEl) ratingEl.value = '';
@@ -116,6 +120,10 @@
             'vote_average.gte': ratingEl?.value || '',
             'vote_count.gte': sortEl?.value === 'vote_average.desc' ? minVotes : '',
           };
+          if (providerEl?.value) {
+            params.with_watch_providers = providerEl.value;
+            params.watch_region = 'ID';
+          }
           if (yearEl?.value) {
             params[mediaType === 'tv' ? 'first_air_date_year' : 'primary_release_year'] = yearEl.value;
           }
@@ -179,6 +187,7 @@
         activeCat = btn.dataset.cat;
         page = 1;
         if (searchEl) searchEl.value = '';
+        if (providerEl) providerEl.value = '';
         if (genreEl) genreEl.value = '';
         if (yearEl) yearEl.value = '';
         if (ratingEl) ratingEl.value = '';
@@ -188,7 +197,7 @@
       });
     });
 
-    [genreEl, yearEl, ratingEl, sortEl].forEach((el) => {
+    [providerEl, genreEl, yearEl, ratingEl, sortEl].forEach((el) => {
       el?.addEventListener('change', () => {
         page = 1;
         loadDiscover();
@@ -197,6 +206,7 @@
 
     resetBtn?.addEventListener('click', () => {
       if (searchEl) searchEl.value = '';
+      if (providerEl) providerEl.value = '';
       if (genreEl) genreEl.value = '';
       if (yearEl) yearEl.value = '';
       if (ratingEl) ratingEl.value = '';
@@ -500,5 +510,30 @@
       input.value = initQ;
       runSearch();
     }
+  }
+
+  // 5. GENRES HUB: /genres (Movie/TV switcher + live quick filter)
+  const genresSec = document.querySelector('[data-page="genres"]');
+  if (genresSec) {
+    const movieGrid = document.getElementById('genre-grid-movie');
+    const tvGrid = document.getElementById('genre-grid-tv');
+    const filterInput = document.getElementById('genre-filter-input');
+
+    genresSec.querySelectorAll('[data-genre-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isTv = btn.dataset.genreTab === 'tv';
+        genresSec.querySelectorAll('[data-genre-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        if (movieGrid) movieGrid.hidden = isTv;
+        if (tvGrid) tvGrid.hidden = !isTv;
+      });
+    });
+
+    filterInput?.addEventListener('input', () => {
+      const q = filterInput.value.trim().toLowerCase();
+      genresSec.querySelectorAll('[data-genre-name]').forEach((card) => {
+        const name = card.dataset.genreName || '';
+        card.hidden = Boolean(q && !name.includes(q));
+      });
+    });
   }
 })();

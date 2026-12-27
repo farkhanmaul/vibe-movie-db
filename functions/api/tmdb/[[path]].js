@@ -30,6 +30,8 @@ const ALLOWED_QUERY_KEYS = new Set([
   'with_companies',
   'with_networks',
   'with_keywords',
+  'with_watch_providers',
+  'watch_region',
   'primary_release_year',
   'first_air_date_year',
   'primary_release_date.gte',

@@ -87,6 +87,76 @@
       .join('');
   }
 
+  function bindWatchlistToggle(item) {
+    const btn = document.getElementById('toggle-watchlist-btn');
+    if (!btn || !M.watchlist) return;
+    const sync = () => {
+      const active = M.watchlist.has(item.media_type, item.id);
+      btn.textContent = active ? '✓ On Watchlist' : '🔖 Watchlist';
+      btn.classList.toggle('btn-wrapped-added', active);
+    };
+    sync();
+    btn.addEventListener('click', () => {
+      M.watchlist.toggle(item);
+      sync();
+    });
+  }
+
+  function bindSynopsisTranslate(mediaType, id, title, originalOverview) {
+    const btn = document.getElementById('translate-synopsis-btn');
+    const p = document.getElementById('detail-overview');
+    if (!btn || !p || !originalOverview) return;
+    let isId = false;
+    let cachedId = null;
+
+    btn.addEventListener('click', async () => {
+      if (isId) {
+        p.textContent = originalOverview;
+        isId = false;
+        btn.classList.remove('is-id');
+        btn.textContent = '🌐 Translate to ID';
+        return;
+      }
+      if (cachedId) {
+        p.textContent = cachedId;
+        isId = true;
+        btn.classList.add('is-id');
+        btn.textContent = '🌐 Original (EN)';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '⏳ Translating...';
+      try {
+        // 1. Try official TMDB Indonesian translation first (free & fast)
+        const idData = await M.api(`${mediaType}/${id}`, { language: 'id-ID' }).catch(() => null);
+        let translated = (idData?.overview || '').trim();
+        // 2. Fallback to Groq AI translation if TMDB id-ID synopsis is missing or identical
+        if (!translated || translated === originalOverview.trim()) {
+          const res = await fetch('/api/ai-parse', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: 'translate', title, text: originalOverview }),
+          });
+          const data = await res.json();
+          if (data.ok && data.translation) translated = data.translation;
+        }
+        if (translated) {
+          cachedId = translated;
+          p.textContent = cachedId;
+          isId = true;
+          btn.classList.add('is-id');
+          btn.textContent = '🌐 Original (EN)';
+        } else {
+          btn.textContent = '🌐 Translate to ID';
+        }
+      } catch {
+        btn.textContent = '🌐 Translate to ID';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
   function bindWrappedToggle(item) {
     const btn = document.getElementById('toggle-wrapped-btn');
     if (!btn || !M.wrapped) return;
@@ -175,6 +245,7 @@
     const providers = d['watch/providers'];
 
     root.innerHTML = `
+      <div class="detail-reveal">
       <section class="detail-hero">
         <img src="${M.esc(M.backdrop(d.backdrop_path, 'w1280'))}" alt="" width="1280" height="720" fetchpriority="high" class="hero-bg" />
         <div class="container detail-grid">
@@ -191,10 +262,15 @@
             <div class="chip-list mb-16">
               ${(d.genres || []).map((g) => `<a href="/genre/${g.id}?type=movie" class="chip">${M.esc(g.name)}</a>`).join('')}
             </div>
-            <p class="overview">${M.esc(d.overview || 'No synopsis available.')}</p>
+            <div class="synopsis-head">
+              <span class="stat-label">Synopsis</span>
+              ${d.overview ? `<button type="button" class="translate-btn" id="translate-synopsis-btn">🌐 Translate to ID</button>` : ''}
+            </div>
+            <p class="overview" id="detail-overview">${M.esc(d.overview || 'No synopsis available.')}</p>
             <div class="btn-row">
               ${trailer ? `<button type="button" class="btn btn-primary" id="play-trailer-btn">▶ Watch Trailer</button>` : ''}
               <button type="button" class="btn btn-secondary" id="toggle-wrapped-btn">+ Add to Wrapped</button>
+              <button type="button" class="btn btn-secondary" id="toggle-watchlist-btn">🔖 Watchlist</button>
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
             </div>
             <div class="stat-grid">
@@ -261,6 +337,7 @@
 
       ${renderRelated('Recommended For You', d.recommendations?.results, 'movie')}
       ${renderRelated('Similar Movies', d.similar?.results, 'movie')}
+      </div>
     `;
 
     if (trailer) {
@@ -268,7 +345,7 @@
         M.openTrailer(trailer.key, `${d.title} — ${trailer.name}`);
       });
     }
-    bindWrappedToggle({
+    const itemMeta = {
       id: d.id,
       media_type: 'movie',
       title: d.title,
@@ -278,7 +355,10 @@
       genres: (d.genres || []).map((g) => g.name),
       poster_path: d.poster_path || null,
       watched2026: true,
-    });
+    };
+    bindWrappedToggle(itemMeta);
+    bindWatchlistToggle(itemMeta);
+    bindSynopsisTranslate('movie', d.id, d.title, d.overview || '');
     bindProviders(providers);
   }
 
@@ -295,6 +375,7 @@
     const seasons = (d.seasons || []).filter((s) => s.season_number >= 0);
 
     root.innerHTML = `
+      <div class="detail-reveal">
       <section class="detail-hero">
         <img src="${M.esc(M.backdrop(d.backdrop_path, 'w1280'))}" alt="" width="1280" height="720" fetchpriority="high" class="hero-bg" />
         <div class="container detail-grid">
@@ -311,10 +392,15 @@
             <div class="chip-list mb-16">
               ${(d.genres || []).map((g) => `<a href="/genre/${g.id}?type=tv" class="chip">${M.esc(g.name)}</a>`).join('')}
             </div>
-            <p class="overview">${M.esc(d.overview || 'No synopsis available.')}</p>
+            <div class="synopsis-head">
+              <span class="stat-label">Synopsis</span>
+              ${d.overview ? `<button type="button" class="translate-btn" id="translate-synopsis-btn">🌐 Translate to ID</button>` : ''}
+            </div>
+            <p class="overview" id="detail-overview">${M.esc(d.overview || 'No synopsis available.')}</p>
             <div class="btn-row">
               ${trailer ? `<button type="button" class="btn btn-primary" id="play-trailer-btn">▶ Watch Trailer</button>` : ''}
               <button type="button" class="btn btn-secondary" id="toggle-wrapped-btn">+ Add to Wrapped</button>
+              <button type="button" class="btn btn-secondary" id="toggle-watchlist-btn">🔖 Watchlist</button>
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
             </div>
             <div class="stat-grid">
@@ -373,6 +459,7 @@
       ${renderCastSection(d.credits?.cast)}
       ${renderRelated('Recommended Series', d.recommendations?.results, 'tv')}
       ${renderRelated('Similar TV Shows', d.similar?.results, 'tv')}
+      </div>
     `;
 
     if (trailer) {
@@ -381,7 +468,7 @@
       });
     }
     const epRun = (d.episode_run_time && d.episode_run_time[0]) || 48;
-    bindWrappedToggle({
+    const tvMeta = {
       id: d.id,
       media_type: 'tv',
       title: d.name,
@@ -391,7 +478,10 @@
       genres: (d.genres || []).map((g) => g.name),
       poster_path: d.poster_path || null,
       watched2026: true,
-    });
+    };
+    bindWrappedToggle(tvMeta);
+    bindWatchlistToggle(tvMeta);
+    bindSynopsisTranslate('tv', d.id, d.name, d.overview || '');
     bindProviders(providers);
 
     root.querySelectorAll('details[data-season-num]').forEach((details) => {

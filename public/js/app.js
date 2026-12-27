@@ -38,18 +38,33 @@
     const year = (item.release_date || item.first_air_date || '').slice(0, 4) || 'TBA';
     const score = item.vote_average > 0 ? Number(item.vote_average).toFixed(1) : 'NR';
     const href = `/${type}/${item.id}`;
+    const inWrapped = wrappedStore.has(type, item.id);
+    const payload = esc(
+      JSON.stringify({
+        id: item.id,
+        media_type: type,
+        title,
+        year: parseInt(year, 10) || 2020,
+        rating: item.vote_average > 0 ? Number(Number(item.vote_average).toFixed(1)) : 0,
+        runtime: type === 'tv' ? 380 : 115,
+        poster_path: item.poster_path || null,
+      })
+    );
     return `
-      <a href="${href}" class="media-card">
-        <div class="poster-wrap">
-          <img src="${esc(poster(item.poster_path))}" alt="${esc(title)}" width="342" height="513" loading="lazy" decoding="async" class="poster-img" />
-          ${showType ? `<span class="card-type">${type === 'tv' ? 'TV' : 'Movie'}</span>` : ''}
-          <span class="card-badge">★ ${esc(score)}</span>
-        </div>
-        <div class="card-body">
-          <h3 class="card-title">${esc(title)}</h3>
-          <span class="card-sub">${esc(year)}</span>
-        </div>
-      </a>`;
+      <div class="media-card">
+        <a href="${href}" class="card-link">
+          <div class="poster-wrap">
+            <img src="${esc(poster(item.poster_path))}" alt="${esc(title)}" width="342" height="513" loading="lazy" decoding="async" class="poster-img" />
+            ${showType ? `<span class="card-type">${type === 'tv' ? 'TV' : 'Movie'}</span>` : ''}
+            <span class="card-badge">★ ${esc(score)}</span>
+            <button type="button" class="card-quick-add${inWrapped ? ' is-added' : ''}" data-quick-wrap="${payload}" title="${inWrapped ? 'In My Wrapped' : 'Add to My Wrapped'}" aria-label="${inWrapped ? 'Remove from' : 'Add'} ${esc(title)} to My Wrapped">${inWrapped ? '✓' : '+'}</button>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${esc(title)}</h3>
+            <span class="card-sub">${esc(year)}</span>
+          </div>
+        </a>
+      </div>`;
   }
 
   function formatRuntime(mins) {
@@ -132,6 +147,115 @@
     },
   };
   wrappedStore.syncNavBadge();
+
+  // Separate "Want to Watch" Watchlist Store
+  const WATCHLIST_KEY = 'mdb-watchlist-v1';
+  const watchlistStore = {
+    load() {
+      try {
+        const s = JSON.parse(localStorage.getItem(WATCHLIST_KEY) || '[]');
+        if (Array.isArray(s)) return s;
+      } catch {}
+      return [];
+    },
+    save(arr) {
+      try {
+        localStorage.setItem(WATCHLIST_KEY, JSON.stringify(arr));
+      } catch {}
+    },
+    has(type, id) {
+      return this.load().some((x) => x.media_type === type && Number(x.id) === Number(id));
+    },
+    toggle(item) {
+      const list = this.load();
+      const idx = list.findIndex((x) => x.media_type === item.media_type && Number(x.id) === Number(item.id));
+      let added = false;
+      if (idx >= 0) list.splice(idx, 1);
+      else {
+        list.unshift(item);
+        added = true;
+      }
+      this.save(list);
+      return { added, count: list.length };
+    },
+  };
+
+  // Sync static SSR MediaCard quick-add buttons on initial load
+  function syncQuickAddButtons() {
+    document.querySelectorAll('[data-quick-wrap]').forEach((btn) => {
+      try {
+        const item = JSON.parse(btn.dataset.quickWrap || '{}');
+        const active = wrappedStore.has(item.media_type, item.id);
+        btn.classList.toggle('is-added', active);
+        btn.textContent = active ? '✓' : '+';
+        btn.title = active ? 'In My Wrapped (click to remove)' : 'Add to My Wrapped';
+      } catch {}
+    });
+  }
+  syncQuickAddButtons();
+
+  // Delegated Quick-Add "+" click handler across all cards
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest?.('[data-quick-wrap]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const base = JSON.parse(btn.dataset.quickWrap || '{}');
+      if (!base.id) return;
+      const { added } = wrappedStore.toggle({ ...base, genres: base.genres || [], watched2026: true });
+      btn.classList.toggle('is-added', added);
+      btn.textContent = added ? '✓' : '+';
+      btn.title = added ? 'In My Wrapped (click to remove)' : 'Add to My Wrapped';
+      // Lazily enrich genres & runtime in background so Wrapped stats stay exact
+      if (added) {
+        api(`${base.media_type}/${base.id}`)
+          .then((det) => {
+            const store = wrappedStore.load();
+            const found = store.items.find((x) => x.media_type === base.media_type && Number(x.id) === Number(base.id));
+            if (found) {
+              const epRun = (det.episode_run_time && det.episode_run_time[0]) || 48;
+              found.genres = (det.genres || []).map((g) => g.name);
+              found.runtime = Math.round(det.runtime || (base.media_type === 'tv' ? epRun * Math.min(det.number_of_episodes || 8, 16) : 115));
+              wrappedStore.save(store);
+            }
+          })
+          .catch(() => {});
+      }
+    } catch {}
+  });
+
+  // Smart Hover/Touch Prefetch for instant Detail Page opens + Lightweight Top Progress Bar
+  const prefetched = new Set();
+  let hoverTimer;
+  function maybePrefetch(target) {
+    const a = target?.closest?.('a[href]');
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (!/^\/(?:movie|tv|person|collection)\/\d+/.test(href) || prefetched.has(href)) return;
+    prefetched.add(href);
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.href = href;
+    document.head.appendChild(link);
+  }
+  document.addEventListener('pointerover', (e) => {
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => maybePrefetch(e.target), 65);
+  });
+  document.addEventListener('touchstart', (e) => maybePrefetch(e.target), { passive: true });
+
+  const navProgress = document.getElementById('nav-progress');
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    const a = e.target.closest?.('a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    const href = a.getAttribute('href') || '';
+    if (href.startsWith('/') && !href.startsWith('//') && href !== window.location.pathname) {
+      navProgress?.classList.add('is-loading');
+    }
+  });
+  window.addEventListener('pageshow', () => navProgress?.classList.remove('is-loading'));
 
   // Theme toggle
   const themeBtn = document.getElementById('theme-toggle-btn');
@@ -285,5 +409,6 @@
     skeletonCards,
     skeletonRanks,
     wrapped: wrappedStore,
+    watchlist: watchlistStore,
   };
 })();

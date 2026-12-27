@@ -188,6 +188,38 @@ export async function onRequest(context) {
     return Response.redirect(`${SITE}/top-rated`, 301);
   }
 
+  // Dynamic OpenGraph Card for /wrapped shared links (?u=&p=&a=petualang)
+  if (url.pathname === '/wrapped' || url.pathname === '/wrapped/') {
+    const owner = (url.searchParams.get('u') || '').trim().slice(0, 40);
+    const period = (url.searchParams.get('p') || 'All-Time Recap').trim().slice(0, 32);
+    const archKey = (url.searchParams.get('a') || 'petualang').toLowerCase();
+    const archMap = {
+      petualang: { name: 'THE ADVENTURER', img: `${SITE}/images/archetypes/petualang.webp` },
+      visioner: { name: 'THE VISIONARY', img: `${SITE}/images/archetypes/visioner.webp` },
+      adrenalin: { name: 'ADRENALINE CHASER', img: `${SITE}/images/archetypes/adrenalin.webp` },
+      penyelam: { name: 'SOUL DIVER', img: `${SITE}/images/archetypes/penyelam.webp` },
+      penghibur: { name: 'THE ENTERTAINER', img: `${SITE}/images/archetypes/penghibur.webp` },
+      misteri: { name: 'MYSTERY HUNTER', img: `${SITE}/images/archetypes/misteri.webp` },
+    };
+    const arch = archMap[archKey] || archMap.petualang;
+    const ogTitle = owner
+      ? `${owner}'s Cinema Wrapped (${period}) · ${arch.name} | Movie DB`
+      : `Cinema Wrapped — Discover Your Movie Archetype | Movie DB`;
+    const ogDesc = owner
+      ? `${owner} unlocked ${arch.name} on Cinema Wrapped! Check their Genre DNA, favorite era & build yours free with zero login.`
+      : `Turn your watched movies & TV shows into a Collectible Archetype Card (The Adventurer, The Visionary & more). Free, zero login, 9:16 IG Story ready.`;
+
+    const res = await next();
+    return new HTMLRewriter()
+      .on('meta[property="og:title"]', { element(el) { el.setAttribute('content', ogTitle); } })
+      .on('meta[property="og:description"]', { element(el) { el.setAttribute('content', ogDesc); } })
+      .on('meta[property="og:image"]', { element(el) { el.setAttribute('content', arch.img); } })
+      .on('meta[name="twitter:title"]', { element(el) { el.setAttribute('content', ogTitle); } })
+      .on('meta[name="twitter:description"]', { element(el) { el.setAttribute('content', ogDesc); } })
+      .on('meta[name="twitter:image"]', { element(el) { el.setAttribute('content', arch.img); } })
+      .transform(res);
+  }
+
   for (const spec of ROUTE_SPECS) {
     const match = url.pathname.match(spec.regex);
     if (!match) continue;

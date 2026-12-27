@@ -9,29 +9,50 @@ interface Props {
 }
 
 const { item, type = 'movie', showTypeBadge = false, eager = false } = Astro.props;
+const mtype = item.media_type === 'tv' || item.media_type === 'movie' ? item.media_type : type;
 const title = mediaTitle(item);
 const year = mediaYear(item);
-const href = mediaHref(item, type);
+const href = mediaHref(item, mtype);
 const score = typeof item.vote_average === 'number' && item.vote_average > 0 ? item.vote_average.toFixed(1) : 'NR';
-const badgeLabel = item.media_type === 'tv' || type === 'tv' ? 'TV' : 'Movie';
+const badgeLabel = mtype === 'tv' ? 'TV' : 'Movie';
+const quickPayload = JSON.stringify({
+  id: item.id,
+  media_type: mtype,
+  title,
+  year: parseInt(year, 10) || 2020,
+  rating: typeof item.vote_average === 'number' ? Number(item.vote_average.toFixed(1)) : 0,
+  runtime: mtype === 'tv' ? 380 : 115,
+  poster_path: item.poster_path || null,
+});
 ---
 
-<a href={href} class="media-card">
-  <div class="poster-wrap">
-    <img
-      src={posterUrl(item.poster_path, 'w342')}
-      alt={title}
-      width="342"
-      height="513"
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
-      class="poster-img"
-    />
-    {showTypeBadge && <span class="card-type">{badgeLabel}</span>}
-    <span class="card-badge" aria-label={`Rating ${score}`}>★ {score}</span>
-  </div>
-  <div class="card-body">
-    <h3 class="card-title">{title}</h3>
-    <span class="card-sub">{year}</span>
-  </div>
-</a>
+<div class="media-card">
+  <a href={href} class="card-link">
+    <div class="poster-wrap">
+      <img
+        src={posterUrl(item.poster_path, 'w342')}
+        alt={title}
+        width="342"
+        height="513"
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        class="poster-img"
+      />
+      {showTypeBadge && <span class="card-type">{badgeLabel}</span>}
+      <span class="card-badge" aria-label={`Rating ${score}`}>★ {score}</span>
+      <button
+        type="button"
+        class="card-quick-add"
+        data-quick-wrap={quickPayload}
+        title="Add to My Wrapped"
+        aria-label={`Add ${title} to My Wrapped`}
+      >
+        +
+      </button>
+    </div>
+    <div class="card-body">
+      <h3 class="card-title">{title}</h3>
+      <span class="card-sub">{year}</span>
+    </div>
+  </a>
+</div>

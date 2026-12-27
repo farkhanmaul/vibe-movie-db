@@ -188,5 +188,29 @@ export async function onRequestPost(context) {
     }
   }
 
+  if (mode === 'translate') {
+    const text = String(body.text || '').trim().slice(0, 2000);
+    const title = String(body.title || '').trim().slice(0, 120);
+    if (text.length < 4) {
+      return Response.json({ ok: false, error: 'Nothing to translate.' }, { status: 400 });
+    }
+    if (!env.GROQ_API_KEY && !env.OPENROUTER_API_KEY) {
+      return Response.json({ ok: false, error: 'AI key not configured.' }, { status: 500 });
+    }
+    try {
+      const { json: out, model } = await callLlm(
+        env,
+        'You are a natural Indonesian film subtitle & synopsis translator. Translate the given English movie/TV synopsis into natural, fluent, engaging Bahasa Indonesia (do not translate proper character/place names awkwardly). Return ONLY JSON: {"translation":"..."}',
+        `Title: ${title}\nSynopsis: ${text}`
+      );
+      return Response.json(
+        { ok: true, model, translation: String(out.translation || '').trim() },
+        { headers: { 'Cache-Control': 'public, max-age=3600' } }
+      );
+    } catch (err) {
+      return Response.json({ ok: false, error: `Translation failed: ${String(err?.message || err)}` }, { status: 502 });
+    }
+  }
+
   return Response.json({ ok: false, error: 'Mode tidak dikenali.' }, { status: 400 });
 }

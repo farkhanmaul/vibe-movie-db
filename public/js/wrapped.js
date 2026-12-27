@@ -200,7 +200,7 @@
     return { count, hours, avgRating, avgYear, topGenres, decades, topDecade, archetype, persona: archetype.name, tagline, analysis };
   }
 
-  function encodeShareUrl(state) {
+  function encodeShareUrl(state, archKey = 'petualang') {
     const codes = state.items
       .slice(0, 25)
       .map((x) => `${x.media_type === 'tv' ? 't' : 'm'}${x.id}`)
@@ -208,6 +208,7 @@
     const u = new URL('/wrapped', window.location.origin);
     u.searchParams.set('u', state.owner || 'Cinephile');
     u.searchParams.set('p', state.period || 'All-Time');
+    u.searchParams.set('a', archKey || 'petualang');
     if (codes) u.searchParams.set('m', codes);
     return u.toString();
   }
@@ -430,7 +431,7 @@
 
     if (mode === 'custom') renderAddedPills();
 
-    const shareUrl = encodeShareUrl(st);
+    const shareUrl = encodeShareUrl(st, activeArch.key);
     const shareX = document.getElementById('share-x-btn');
     if (shareX) {
       const tweet = `🎬 Cinema Wrapped · ${st.owner} (${st.period}):\n✨ Archetype: ${s.archetype.name} (${s.archetype.subtitle})\n🔥 Top Genre: ${s.topGenres.slice(0, 2).map((g) => g.name).join(' & ') || 'Cinema'}\n⏱ ${s.count} titles (~${s.hours} hrs) · ★ ${s.avgRating} · ${s.avgYear} era\n\nWhich movie archetype are you? Free, zero login:`;
@@ -743,7 +744,9 @@
 
   const tabF = document.getElementById('tab-farkhan');
   const tabC = document.getElementById('tab-custom');
+  const tabW = document.getElementById('tab-watchlist');
   const builderBox = document.getElementById('builder-box');
+  const watchlistPanel = document.getElementById('watchlist-panel');
   const nameInput = document.getElementById('custom-name');
   const periodSel = document.getElementById('custom-period');
   const bulkInput = document.getElementById('ai-bulk-text');
@@ -753,15 +756,82 @@
   if (nameInput) nameInput.value = customData.owner || 'You';
   if (periodSel) periodSel.value = customData.period || 'All-Time Recap';
 
+  function renderWatchlist() {
+    const grid = document.getElementById('wl-grid');
+    const head = document.getElementById('wl-heading');
+    if (!grid || !M.watchlist) return;
+    const list = M.watchlist.load();
+    if (head) head.textContent = `Your Watchlist (${list.length})`;
+    if (!list.length) {
+      grid.innerHTML =
+        '<div class="status-box">Your watchlist is empty. Open any movie or TV show and click <strong>🔖 Watchlist</strong> to bookmark it!</div>';
+      return;
+    }
+    grid.innerHTML = list
+      .map(
+        (item, idx) => `
+        <div class="watched-card-wrap">
+          <button type="button" class="remove-item-btn" data-wl-rm="${idx}" title="Remove" aria-label="Remove ${M.esc(item.title)}">×</button>
+          <div class="media-card">
+            <a href="/${item.media_type === 'tv' ? 'tv' : 'movie'}/${item.id}">
+              <div class="poster-wrap">
+                <img src="${M.esc(M.poster(item.poster_path))}" alt="${M.esc(item.title)}" width="342" height="513" loading="lazy" class="poster-img" />
+                <span class="card-badge">★ ${M.esc(item.rating || 'NR')}</span>
+              </div>
+              <div class="card-body">
+                <h3 class="card-title">${M.esc(item.title)}</h3>
+                <span class="card-sub">${M.esc(item.year)}</span>
+              </div>
+            </a>
+            <button type="button" class="wl-move-btn" data-wl-move="${idx}">✓ Watched → Add to Wrapped</button>
+          </div>
+        </div>`
+      )
+      .join('');
+
+    grid.querySelectorAll('[data-wl-rm]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cur = M.watchlist.load();
+        cur.splice(Number(btn.dataset.wlRm), 1);
+        M.watchlist.save(cur);
+        renderWatchlist();
+      });
+    });
+
+    grid.querySelectorAll('[data-wl-move]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cur = M.watchlist.load();
+        const [moved] = cur.splice(Number(btn.dataset.wlMove), 1);
+        M.watchlist.save(cur);
+        if (moved && !customData.items.some((x) => x.id === moved.id && x.media_type === moved.media_type)) {
+          customData.items.push({ ...moved, watched2026: true });
+          saveCustom();
+        }
+        renderWatchlist();
+        render();
+      });
+    });
+  }
+
+  document.getElementById('clear-watchlist-btn')?.addEventListener('click', () => {
+    M.watchlist?.save([]);
+    renderWatchlist();
+  });
+
   function setTab(next, scrollToBuilder = false) {
-    mode = next;
+    const showWatchlist = next === 'watchlist';
+    if (!showWatchlist) mode = next;
     previewArchKey = null;
     tabF?.classList.toggle('active', next === 'farkhan');
     tabF?.setAttribute('aria-selected', String(next === 'farkhan'));
     tabC?.classList.toggle('active', next === 'custom');
     tabC?.setAttribute('aria-selected', String(next === 'custom'));
+    tabW?.classList.toggle('active', showWatchlist);
+    tabW?.setAttribute('aria-selected', String(showWatchlist));
     if (builderBox) builderBox.hidden = next !== 'custom';
-    render();
+    if (watchlistPanel) watchlistPanel.hidden = !showWatchlist;
+    if (showWatchlist) renderWatchlist();
+    else render();
     if (scrollToBuilder && builderBox) {
       builderBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
       setTimeout(() => bulkInput?.focus(), 350);
@@ -770,6 +840,7 @@
 
   tabF?.addEventListener('click', () => setTab('farkhan'));
   tabC?.addEventListener('click', () => setTab('custom'));
+  tabW?.addEventListener('click', () => setTab('watchlist'));
   document.getElementById('hero-try-btn')?.addEventListener('click', () => setTab('custom', true));
   document.getElementById('gallery-try-btn')?.addEventListener('click', () => setTab('custom', true));
 
@@ -976,7 +1047,10 @@
   document.getElementById('download-story-btn')?.addEventListener('click', downloadStoryPng);
   const copyBtn = document.getElementById('copy-link-btn');
   copyBtn?.addEventListener('click', async () => {
-    const url = encodeShareUrl(currentState());
+    const st = currentState();
+    const s = computeStats(st.items || []);
+    const archKey = previewArchKey || s.archetype.key;
+    const url = encodeShareUrl(st, archKey);
     try {
       await navigator.clipboard.writeText(url);
       copyBtn.textContent = '✅ Link Copied!';

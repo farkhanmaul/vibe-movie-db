@@ -1,0 +1,115 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { fetchTmdbBuild } from '../lib/tmdb';
+
+interface Provider {
+  provider_id: number;
+  provider_name: string;
+  logo_path?: string;
+  display_priority?: number;
+}
+interface ProvRes {
+  results: Provider[];
+}
+
+const [movieProvRes, tvProvRes] = await Promise.all([
+  fetchTmdbBuild<ProvRes>('/watch/providers/movie', { watch_region: 'ID' }),
+  fetchTmdbBuild<ProvRes>('/watch/providers/tv', { watch_region: 'ID' }),
+]);
+
+const movieProviders = (movieProvRes?.results || [])
+  .slice()
+  .sort((a, b) => (a.display_priority ?? 999) - (b.display_priority ?? 999))
+  .slice(0, 36);
+
+const tvProviders = (tvProvRes?.results || [])
+  .slice()
+  .sort((a, b) => (a.display_priority ?? 999) - (b.display_priority ?? 999))
+  .slice(0, 36);
+---
+
+<BaseLayout
+  title="Streaming Platforms in Indonesia & TMDB Live Directory | Movie DB"
+  description="Browse all legal streaming platforms available in Indonesia (Netflix, Disney+ Hotstar, Prime Video, Vidio, Apple TV+, Max) plus live TMDB changes & global metadata."
+  pageScript="/js/pages.js"
+>
+  <section class="section" data-page="providers">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h1 class="section-title">Streaming Platforms in Indonesia</h1>
+          <p class="card-sub">Click any official watch provider to browse its Indonesian catalog directly on Movie DB</p>
+        </div>
+        <div class="tabs" role="group" aria-label="Provider media type">
+          <button type="button" class="tab-btn active" data-prov-tab="movie">Movies ({movieProviders.length})</button>
+          <button type="button" class="tab-btn" data-prov-tab="tv">TV Shows ({tvProviders.length})</button>
+        </div>
+      </div>
+
+      <div class="genre-grid" id="prov-grid-movie">
+        {
+          movieProviders.map((p) => (
+            <a href={`/movies?provider=${p.provider_id}`} class="genre-card">
+              {p.logo_path && (
+                <img
+                  src={`https://image.tmdb.org/t/p/w92${p.logo_path}`}
+                  alt=""
+                  width="44"
+                  height="44"
+                  loading="lazy"
+                  class="provider-logo-sq"
+                />
+              )}
+              <div>
+                <div class="fw-700">{p.provider_name}</div>
+                <span class="card-sub">Browse Movies in ID →</span>
+              </div>
+            </a>
+          ))
+        }
+      </div>
+
+      <div class="genre-grid" id="prov-grid-tv" hidden>
+        {
+          tvProviders.map((p) => (
+            <a href={`/tv?provider=${p.provider_id}`} class="genre-card">
+              {p.logo_path && (
+                <img
+                  src={`https://image.tmdb.org/t/p/w92${p.logo_path}`}
+                  alt=""
+                  width="44"
+                  height="44"
+                  loading="lazy"
+                  class="provider-logo-sq"
+                />
+              )}
+              <div>
+                <div class="fw-700">{p.provider_name}</div>
+                <span class="card-sub">Browse TV Shows in ID →</span>
+              </div>
+            </a>
+          ))
+        }
+      </div>
+
+      <!-- TMDB Live Metadata & 24h Changes Explorer (#22 & #23) -->
+      <section class="meta-explorer-section">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">TMDB Live Metadata &amp; 24h Feed</h2>
+            <p class="card-sub">Live database changes, global countries, languages, and production crew departments</p>
+          </div>
+          <div class="tabs" role="group" aria-label="TMDB metadata tab">
+            <button type="button" class="tab-btn active" data-meta-tab="changes">24h Changes</button>
+            <button type="button" class="tab-btn" data-meta-tab="countries">Countries</button>
+            <button type="button" class="tab-btn" data-meta-tab="languages">Languages</button>
+            <button type="button" class="tab-btn" data-meta-tab="jobs">Crew Jobs</button>
+          </div>
+        </div>
+        <div class="wrapped-panel" id="tmdb-meta-box">
+          <div class="muted">Click any tab above or wait while loading live 24h TMDB updates...</div>
+        </div>
+      </section>
+    </div>
+  </section>
+</BaseLayout>

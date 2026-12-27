@@ -6,7 +6,7 @@ const ROUTE_SPECS = [
     regex: /^\/movie\/(\d+)\/?$/,
     shell: '/movie/shell/',
     tmdb: (id) =>
-      `movie/${id}?language=en-US&append_to_response=credits,videos,similar,recommendations,watch/providers,release_dates`,
+      `movie/${id}?language=en-US&include_image_language=en,null&append_to_response=credits,videos,similar,recommendations,watch/providers,release_dates,keywords,reviews,images,external_ids,alternative_titles,translations`,
     meta: (d, id) => {
       const year = d.release_date ? ` (${d.release_date.slice(0, 4)})` : '';
       const rating = d.vote_average ? ` · ★ ${d.vote_average.toFixed(1)}` : '';
@@ -44,7 +44,7 @@ const ROUTE_SPECS = [
     regex: /^\/tv\/(\d+)\/?$/,
     shell: '/tv/shell/',
     tmdb: (id) =>
-      `tv/${id}?language=en-US&append_to_response=credits,videos,similar,recommendations,watch/providers,content_ratings`,
+      `tv/${id}?language=en-US&include_image_language=en,null&append_to_response=credits,videos,similar,recommendations,watch/providers,content_ratings,keywords,reviews,images,external_ids,alternative_titles,translations,episode_groups`,
     meta: (d, id) => {
       const year = d.first_air_date ? ` (${d.first_air_date.slice(0, 4)})` : '';
       const rating = d.vote_average ? ` · ★ ${d.vote_average.toFixed(1)}` : '';
@@ -74,7 +74,7 @@ const ROUTE_SPECS = [
   {
     regex: /^\/(?:person|cast|crew)\/(\d+)\/?$/,
     shell: '/person/shell/',
-    tmdb: (id) => `person/${id}?language=en-US&append_to_response=combined_credits`,
+    tmdb: (id) => `person/${id}?language=en-US&append_to_response=combined_credits,images,tagged_images,external_ids`,
     meta: (d, id) => ({
       title: `${d.name || 'Person'} — Filmography & Credits | Movie DB`,
       description: (d.biography || `Explore movies, TV shows, and credits for ${d.name || 'this person'}.`).slice(0, 160),
@@ -112,6 +112,28 @@ const ROUTE_SPECS = [
       description: `Discover top movies produced by ${d.name || 'this studio'}${d.origin_country ? ` (${d.origin_country})` : ''}.`,
       image: d.logo_path ? `https://image.tmdb.org/t/p/w500${d.logo_path}` : `${SITE}/favicon.svg`,
       canonical: `${SITE}/company/${id}`,
+    }),
+  },
+  {
+    regex: /^\/network\/(\d+)\/?$/,
+    shell: '/network/shell/',
+    tmdb: (id) => `network/${id}`,
+    meta: (d, id) => ({
+      title: `${d.name || 'TV Network'} — Original Series | Movie DB`,
+      description: `Browse top TV shows and originals airing on ${d.name || 'this network'}.`,
+      image: d.logo_path ? `https://image.tmdb.org/t/p/w500${d.logo_path}` : `${SITE}/favicon.svg`,
+      canonical: `${SITE}/network/${id}`,
+    }),
+  },
+  {
+    regex: /^\/keyword\/(\d+)\/?$/,
+    shell: '/keyword/shell/',
+    tmdb: (id) => `keyword/${id}`,
+    meta: (d, id) => ({
+      title: `#${d.name || 'Topic'} — Movies & TV Shows | Movie DB`,
+      description: `Explore movies and TV series tagged with "${d.name || 'this topic'}" on movie.farkhanmaul.id.`,
+      image: `${SITE}/favicon.svg`,
+      canonical: `${SITE}/keyword/${id}`,
     }),
   },
   {

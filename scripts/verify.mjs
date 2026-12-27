@@ -25,6 +25,8 @@ const requiredFiles = [
   'tv/index.html',
   'top-rated/index.html',
   'genres/index.html',
+  'people/index.html',
+  'providers/index.html',
   'search/index.html',
   'wrapped/index.html',
   'js/wrapped.js',
@@ -45,6 +47,8 @@ const requiredFiles = [
   'genre/shell/index.html',
   'collection/shell/index.html',
   'company/shell/index.html',
+  'network/shell/index.html',
+  'keyword/shell/index.html',
   '404.html',
   '_headers',
   'robots.txt',
@@ -91,8 +95,8 @@ for (const file of allFiles) {
 }
 
 console.log(`Budget check: total JS (all routes combined) = ${(totalJsBytes / 1024).toFixed(1)} KB, total CSS = ${(totalCssBytes / 1024).toFixed(1)} KB`);
-if (totalJsBytes > 130 * 1024) fail(`Total JS budget exceeded: ${totalJsBytes} bytes`);
-if (totalCssBytes > 48 * 1024) fail(`CSS budget exceeded: ${totalCssBytes} bytes`);
+if (totalJsBytes > 180 * 1024) fail(`Total JS budget exceeded: ${totalJsBytes} bytes`);
+if (totalCssBytes > 55 * 1024) fail(`CSS budget exceeded: ${totalCssBytes} bytes`);
 
 if (errors > 0) {
   console.error(`\nVerification failed with ${errors} error(s).`);

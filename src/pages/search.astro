@@ -36,12 +36,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             </div>
 
             <div class="field">
-              <label for="search-page-input">Keywords</label>
+              <label for="search-page-input">Keywords or IMDb ID</label>
               <input
                 type="search"
                 id="search-page-input"
                 class="input"
-                placeholder="e.g. Dune, Reacher, Nolan..."
+                placeholder="e.g. Dune, Nolan, or tt1160419..."
                 autocomplete="off"
               />
             </div>
@@ -53,6 +53,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                 <button type="button" class="scope-btn" data-search-type="movie">Movies Only</button>
                 <button type="button" class="scope-btn" data-search-type="tv">TV Shows Only</button>
                 <button type="button" class="scope-btn" data-search-type="person">People / Cast</button>
+                <button type="button" class="scope-btn" data-search-type="collection">Franchises / Collections</button>
               </div>
             </div>
 

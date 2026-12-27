@@ -361,6 +361,26 @@
       if (!searchResults) return;
       searchResults.innerHTML = '<div class="status-box">Searching...</div>';
       try {
+        if (/^tt\d{6,}$/i.test(q)) {
+          const found = await api(`find/${q.toLowerCase()}`, { external_source: 'imdb_id' });
+          const hits = [
+            ...(found.movie_results || []).map((x) => ({ ...x, media_type: 'movie' })),
+            ...(found.tv_results || []).map((x) => ({ ...x, media_type: 'tv' })),
+            ...(found.person_results || []).map((x) => ({ ...x, media_type: 'person' })),
+          ];
+          if (hits.length) {
+            searchResults.innerHTML = hits
+              .map((item) => {
+                const type = item.media_type;
+                const name = item.title || item.name || 'Untitled';
+                const href = type === 'person' ? `/person/${item.id}` : `/${type}/${item.id}`;
+                const img = type === 'person' ? profile(item.profile_path) : poster(item.poster_path);
+                return `<a class="search-row" href="${href}"><img class="search-thumb" src="${esc(img)}" alt="" width="42" height="62" /><div><div class="fw-700">${esc(name)}</div><div class="card-sub">IMDb Match (${esc(q.toUpperCase())}) · ${type.toUpperCase()}</div></div></a>`;
+              })
+              .join('');
+            return;
+          }
+        }
         const data = await api('search/multi', { query: q, page: 1 });
         const rows = (data.results || []).slice(0, 10);
         if (!rows.length) {

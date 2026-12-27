@@ -6,7 +6,7 @@ const ROUTE_SPECS = [
     regex: /^\/movie\/(\d+)\/?$/,
     shell: '/movie/shell/',
     tmdb: (id) =>
-      `movie/${id}?language=en-US&include_image_language=en,null&append_to_response=credits,videos,similar,recommendations,watch/providers,release_dates,keywords,reviews,images,external_ids,alternative_titles,translations`,
+      `movie/${id}?language=en-US&include_image_language=en,null&append_to_response=credits,videos,similar,recommendations,watch/providers,release_dates,keywords,reviews,images,external_ids,alternative_titles,translations,lists`,
     meta: (d, id) => {
       const year = d.release_date ? ` (${d.release_date.slice(0, 4)})` : '';
       const rating = d.vote_average ? ` · ★ ${d.vote_average.toFixed(1)}` : '';
@@ -44,7 +44,7 @@ const ROUTE_SPECS = [
     regex: /^\/tv\/(\d+)\/?$/,
     shell: '/tv/shell/',
     tmdb: (id) =>
-      `tv/${id}?language=en-US&include_image_language=en,null&append_to_response=credits,videos,similar,recommendations,watch/providers,content_ratings,keywords,reviews,images,external_ids,alternative_titles,translations,episode_groups`,
+      `tv/${id}?language=en-US&include_image_language=en,null&append_to_response=credits,aggregate_credits,videos,similar,recommendations,watch/providers,content_ratings,keywords,reviews,images,external_ids,alternative_titles,translations,episode_groups,lists,screened_theatrically`,
     meta: (d, id) => {
       const year = d.first_air_date ? ` (${d.first_air_date.slice(0, 4)})` : '';
       const rating = d.vote_average ? ` · ★ ${d.vote_average.toFixed(1)}` : '';
@@ -93,7 +93,7 @@ const ROUTE_SPECS = [
   {
     regex: /^\/collection\/(\d+)\/?$/,
     shell: '/collection/shell/',
-    tmdb: (id) => `collection/${id}?language=en-US`,
+    tmdb: (id) => `collection/${id}?language=en-US&include_image_language=en,null&append_to_response=images`,
     meta: (d, id) => ({
       title: `${d.name || 'Collection'} — Franchise Guide | Movie DB`,
       description: (d.overview || `Browse all movies in ${d.name || 'this collection'}.`).slice(0, 160),
@@ -106,7 +106,7 @@ const ROUTE_SPECS = [
   {
     regex: /^\/company\/(\d+)\/?$/,
     shell: '/company/shell/',
-    tmdb: (id) => `company/${id}`,
+    tmdb: (id) => `company/${id}?append_to_response=images,alternative_names`,
     meta: (d, id) => ({
       title: `${d.name || 'Production Studio'} — Movies | Movie DB`,
       description: `Discover top movies produced by ${d.name || 'this studio'}${d.origin_country ? ` (${d.origin_country})` : ''}.`,
@@ -117,7 +117,7 @@ const ROUTE_SPECS = [
   {
     regex: /^\/network\/(\d+)\/?$/,
     shell: '/network/shell/',
-    tmdb: (id) => `network/${id}`,
+    tmdb: (id) => `network/${id}?append_to_response=images,alternative_names`,
     meta: (d, id) => ({
       title: `${d.name || 'TV Network'} — Original Series | Movie DB`,
       description: `Browse top TV shows and originals airing on ${d.name || 'this network'}.`,
@@ -134,6 +134,17 @@ const ROUTE_SPECS = [
       description: `Explore movies and TV series tagged with "${d.name || 'this topic'}" on movie.farkhanmaul.id.`,
       image: `${SITE}/favicon.svg`,
       canonical: `${SITE}/keyword/${id}`,
+    }),
+  },
+  {
+    regex: /^\/list\/(\d+)\/?$/,
+    shell: '/list/shell/',
+    tmdb: (id) => `list/${id}?language=en-US`,
+    meta: (d, id) => ({
+      title: `${d.name || 'Curated List'} — Community List | Movie DB`,
+      description: (d.description || `Browse movies curated in ${d.name || 'this TMDB list'}.`).slice(0, 160),
+      image: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : `${SITE}/favicon.svg`,
+      canonical: `${SITE}/list/${id}`,
     }),
   },
   {

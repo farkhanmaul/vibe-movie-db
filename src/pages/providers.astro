@@ -37,12 +37,24 @@ const tvProviders = (tvProvRes?.results || [])
     <div class="container">
       <div class="section-head">
         <div>
-          <h1 class="section-title">Streaming Platforms in Indonesia</h1>
-          <p class="card-sub">Click any official watch provider to browse its Indonesian catalog directly on Movie DB</p>
+          <h1 class="section-title" id="prov-page-title">Streaming Platforms (Indonesia)</h1>
+          <p class="card-sub">Switch region or click any official watch provider to browse its catalog directly on Movie DB</p>
         </div>
-        <div class="tabs" role="group" aria-label="Provider media type">
-          <button type="button" class="tab-btn active" data-prov-tab="movie">Movies ({movieProviders.length})</button>
-          <button type="button" class="tab-btn" data-prov-tab="tv">TV Shows ({tvProviders.length})</button>
+        <div class="person-controls">
+          <select id="prov-region-select" class="select region-select-sm" aria-label="Streaming region">
+            <option value="ID" selected>Indonesia (ID)</option>
+            <option value="US">United States (US)</option>
+            <option value="SG">Singapore (SG)</option>
+            <option value="MY">Malaysia (MY)</option>
+            <option value="JP">Japan (JP)</option>
+            <option value="KR">South Korea (KR)</option>
+            <option value="GB">United Kingdom (GB)</option>
+            <option value="AU">Australia (AU)</option>
+          </select>
+          <div class="tabs" role="group" aria-label="Provider media type">
+            <button type="button" class="tab-btn active" data-prov-tab="movie">Movies</button>
+            <button type="button" class="tab-btn" data-prov-tab="tv">TV Shows</button>
+          </div>
         </div>
       </div>
 
@@ -101,6 +113,7 @@ const tvProviders = (tvProvRes?.results || [])
           </div>
           <div class="tabs" role="group" aria-label="TMDB metadata tab">
             <button type="button" class="tab-btn active" data-meta-tab="changes">24h Changes</button>
+            <button type="button" class="tab-btn" data-meta-tab="certs">Age Certifications</button>
             <button type="button" class="tab-btn" data-meta-tab="countries">Countries</button>
             <button type="button" class="tab-btn" data-meta-tab="languages">Languages</button>
             <button type="button" class="tab-btn" data-meta-tab="jobs">Crew Jobs</button>

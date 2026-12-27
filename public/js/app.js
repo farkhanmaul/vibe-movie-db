@@ -180,15 +180,24 @@
     },
   };
 
+  function updateQuickWrapBtn(btn, active) {
+    const isIcon = btn.classList.contains('card-quick-add');
+    if (isIcon) {
+      btn.classList.toggle('is-added', active);
+      btn.textContent = active ? '✓' : '+';
+    } else {
+      btn.classList.toggle('btn-wrapped-added', active);
+      btn.textContent = active ? '✓ In My Wrapped' : '+ Add to Wrapped';
+    }
+    btn.title = active ? 'In My Wrapped (click to remove)' : 'Add to My Wrapped';
+  }
+
   // Sync static SSR MediaCard quick-add buttons on initial load
   function syncQuickAddButtons() {
     document.querySelectorAll('[data-quick-wrap]').forEach((btn) => {
       try {
         const item = JSON.parse(btn.dataset.quickWrap || '{}');
-        const active = wrappedStore.has(item.media_type, item.id);
-        btn.classList.toggle('is-added', active);
-        btn.textContent = active ? '✓' : '+';
-        btn.title = active ? 'In My Wrapped (click to remove)' : 'Add to My Wrapped';
+        updateQuickWrapBtn(btn, wrappedStore.has(item.media_type, item.id));
       } catch {}
     });
   }
@@ -204,9 +213,7 @@
       const base = JSON.parse(btn.dataset.quickWrap || '{}');
       if (!base.id) return;
       const { added } = wrappedStore.toggle({ ...base, genres: base.genres || [], watched2026: true });
-      btn.classList.toggle('is-added', added);
-      btn.textContent = added ? '✓' : '+';
-      btn.title = added ? 'In My Wrapped (click to remove)' : 'Add to My Wrapped';
+      updateQuickWrapBtn(btn, added);
       // Lazily enrich genres & runtime in background so Wrapped stats stay exact
       if (added) {
         api(`${base.media_type}/${base.id}`)

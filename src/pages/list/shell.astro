@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Curated List — Movie DB"
+  description="Browse community-curated movie and TV collections from TMDB."
+  pageScript="/js/detail.js"
+>
+  <div id="detail-root" data-detail-kind="list">
+    <section class="section">
+      <div class="container">
+        <div class="skel skel-h1 mb-16"></div>
+        <div class="media-grid">
+          <div class="skel skel-detail-poster"></div>
+          <div class="skel skel-detail-poster"></div>
+          <div class="skel skel-detail-poster"></div>
+          <div class="skel skel-detail-poster"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

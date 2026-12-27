@@ -179,12 +179,12 @@ export async function onRequestPost(context) {
     try {
       const { json: ai, model } = await callLlm(
         env,
-        'Kamu adalah kritikus film & analis selera nonton gaya Spotify Wrapped dalam Bahasa Indonesia yang cerdas, hangat, sedikit witty, dan akurat. Return ONLY JSON: {"persona":"2-4 kata julukan keren","tagline":"1 kalimat punchy","analysis":"2-3 kalimat analisa karakter tontonan berdasarkan genre/era/rating","recommendations":[{"title":"Judul Film/Series","year":2020,"reason":"1 kalimat alasan cocok"}]}. Berikan tepat 3 rekomendasi yang TIDAK ada di daftar user.',
-        JSON.stringify({ period: body.period || 'All-Time', owner: body.owner || 'Kamu', stats, titles })
+        'You are a sharp, warm, Spotify Wrapped-style film critic writing in crisp English. Return ONLY valid JSON: {"persona":"2-3 word cool archetype title","tagline":"1 punchy sentence","analysis":"2-3 insightful sentences analyzing their genre DNA, era preference, and rating standards","recommendations":[{"title":"Movie or Series Title","year":2020,"reason":"1 concise sentence explaining why it fits their taste"}]}. Give exactly 3 recommendations NOT already in the user list.',
+        JSON.stringify({ period: body.period || 'All-Time', owner: body.owner || 'You', stats, titles })
       );
       return Response.json({ ok: true, model, ai }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (err) {
-      return Response.json({ ok: false, error: `Analisa AI gagal: ${String(err?.message || err)}` }, { status: 502 });
+      return Response.json({ ok: false, error: `AI analysis failed: ${String(err?.message || err)}` }, { status: 502 });
     }
   }
 

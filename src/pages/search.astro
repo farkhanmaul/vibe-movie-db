@@ -10,36 +10,55 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <section class="section" data-page="search">
     <div class="container">
       <div class="section-head">
-        <h1 class="section-title">Search Catalog</h1>
-        <div class="tabs" role="group" aria-label="Search scope">
-          <button type="button" class="tab-btn active" data-search-type="multi">All</button>
-          <button type="button" class="tab-btn" data-search-type="movie">Movies</button>
-          <button type="button" class="tab-btn" data-search-type="tv">TV Shows</button>
-          <button type="button" class="tab-btn" data-search-type="person">People</button>
+        <div>
+          <h1 class="section-title">Search Catalog</h1>
+          <p class="card-sub">Search movies, TV shows, actors, and directors across TMDB</p>
         </div>
       </div>
 
-      <form class="filter-bar" id="search-page-form">
-        <div class="field flex-1">
-          <label for="search-page-input">Keywords</label>
-          <input
-            type="search"
-            id="search-page-input"
-            class="input"
-            placeholder="e.g. Interstellar, Breaking Bad, Christopher Nolan..."
-            autocomplete="off"
-          />
+      <div class="catalog-layout">
+        <div class="catalog-main">
+          <div id="search-page-results">
+            <div class="status-box">Enter a movie title, TV show, or person name in the panel to start searching.</div>
+          </div>
+
+          <div class="pagination" id="search-pagination" hidden>
+            <button type="button" class="btn btn-secondary" id="sp-prev" disabled>← Previous</button>
+            <span class="page-info" id="sp-page-info">Page 1</span>
+            <button type="button" class="btn btn-secondary" id="sp-next">Next →</button>
+          </div>
         </div>
-      </form>
 
-      <div id="search-page-results">
-        <div class="status-box">Enter a movie title, TV show, or person name above.</div>
-      </div>
+        <aside class="filter-sidebar" aria-label="Search filters">
+          <form class="sidebar-card" id="search-page-form">
+            <div class="sidebar-head">
+              <strong class="sidebar-title">Search &amp; Scope</strong>
+            </div>
 
-      <div class="pagination" id="search-pagination" hidden>
-        <button type="button" class="btn btn-secondary" id="sp-prev" disabled>← Previous</button>
-        <span class="page-info" id="sp-page-info">Page 1</span>
-        <button type="button" class="btn btn-secondary" id="sp-next">Next →</button>
+            <div class="field">
+              <label for="search-page-input">Keywords</label>
+              <input
+                type="search"
+                id="search-page-input"
+                class="input"
+                placeholder="e.g. Dune, Reacher, Nolan..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field">
+              <label>Category</label>
+              <div class="sidebar-scope-list" role="group" aria-label="Search scope">
+                <button type="button" class="scope-btn active" data-search-type="multi">All Results</button>
+                <button type="button" class="scope-btn" data-search-type="movie">Movies Only</button>
+                <button type="button" class="scope-btn" data-search-type="tv">TV Shows Only</button>
+                <button type="button" class="scope-btn" data-search-type="person">People / Cast</button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary full-w">Search TMDB</button>
+          </form>
+        </aside>
       </div>
     </div>
   </section>

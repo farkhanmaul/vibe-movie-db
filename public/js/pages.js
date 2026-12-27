@@ -26,15 +26,18 @@
     });
   }
 
-  // 2. DISCOVER: /movies & /tv
+  // 2. DISCOVER: /movies & /tv (Right-hand sticky filter sidebar + Search)
   const discoverSec = document.querySelector('[data-page="discover"]');
   if (discoverSec) {
     const mediaType = discoverSec.dataset.mediaType || 'movie';
     const grid = document.getElementById('discover-grid');
+    const formEl = document.getElementById('discover-form');
+    const searchEl = document.getElementById('filter-search');
     const genreEl = document.getElementById('filter-genre');
     const yearEl = document.getElementById('filter-year');
     const ratingEl = document.getElementById('filter-rating');
     const sortEl = document.getElementById('filter-sort');
+    const resetBtn = document.getElementById('filter-reset');
     const prevBtn = document.getElementById('prev-page');
     const nextBtn = document.getElementById('next-page');
     const pageInfo = document.getElementById('page-info');
@@ -44,33 +47,62 @@
     let page = 1;
     let totalPages = 500;
 
-    const hasFilters = () => Boolean(genreEl?.value || yearEl?.value || ratingEl?.value || (sortEl?.value && sortEl.value !== 'popularity.desc'));
+    const hasFilters = () =>
+      Boolean(
+        genreEl?.value ||
+          yearEl?.value ||
+          ratingEl?.value ||
+          (sortEl?.value && sortEl.value !== 'popularity.desc')
+      );
 
     async function loadDiscover() {
       if (!grid) return;
       grid.innerHTML = '<div class="status-box">Loading catalog...</div>';
       try {
         let data;
-        if (hasFilters()) {
+        const q = searchEl?.value.trim() || '';
+        if (q.length >= 2) {
+          const params = { query: q, page };
+          if (yearEl?.value) {
+            params[mediaType === 'tv' ? 'first_air_date_year' : 'primary_release_year'] = yearEl.value;
+          }
+          data = await M.api(`search/${mediaType}`, params);
+        } else if (hasFilters()) {
+          const minVotes = mediaType === 'tv' ? 500 : 1000;
           const params = {
             page,
             sort_by: sortEl?.value || 'popularity.desc',
             with_genres: genreEl?.value || '',
             'vote_average.gte': ratingEl?.value || '',
-            'vote_count.gte': sortEl?.value === 'vote_average.desc' ? 200 : '',
+            'vote_count.gte': sortEl?.value === 'vote_average.desc' ? minVotes : '',
           };
           if (yearEl?.value) {
             params[mediaType === 'tv' ? 'first_air_date_year' : 'primary_release_year'] = yearEl.value;
           }
           data = await M.api(`discover/${mediaType}`, params);
+        } else if (activeCat === 'top_rated') {
+          data = await M.api(`discover/${mediaType}`, {
+            page,
+            sort_by: 'vote_average.desc',
+            'vote_count.gte': mediaType === 'tv' ? 2000 : 5000,
+          });
         } else {
           data = await M.api(`${mediaType}/${activeCat}`, { page });
         }
-        const items = data.results || [];
+
+        let items = data.results || [];
+        if (q.length >= 2 && ratingEl?.value) {
+          items = items.filter((x) => Number(x.vote_average || 0) >= Number(ratingEl.value));
+        }
+        if (q.length >= 2 && genreEl?.value) {
+          const gid = Number(genreEl.value);
+          items = items.filter((x) => Array.isArray(x.genre_ids) && x.genre_ids.includes(gid));
+        }
+
         totalPages = Math.min(data.total_pages || 1, 500);
         grid.innerHTML = items.length
           ? items.map((x) => M.cardHtml(x, mediaType, false)).join('')
-          : '<div class="status-box">No titles match your filters.</div>';
+          : '<div class="status-box">No titles match your search or filters.</div>';
         if (pageInfo) pageInfo.textContent = `Page ${page} of ${totalPages}`;
         if (prevBtn) prevBtn.disabled = page <= 1;
         if (nextBtn) nextBtn.disabled = page >= totalPages;
@@ -78,6 +110,21 @@
         grid.innerHTML = '<div class="status-box">Could not load results. Please retry.</div>';
       }
     }
+
+    formEl?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      page = 1;
+      loadDiscover();
+    });
+
+    let searchDebounce;
+    searchEl?.addEventListener('input', () => {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => {
+        page = 1;
+        loadDiscover();
+      }, 280);
+    });
 
     discoverSec.querySelectorAll('[data-cat]').forEach((btn) => {
       if (btn.dataset.cat === activeCat) {
@@ -87,6 +134,7 @@
       btn.addEventListener('click', () => {
         activeCat = btn.dataset.cat;
         page = 1;
+        if (searchEl) searchEl.value = '';
         if (genreEl) genreEl.value = '';
         if (yearEl) yearEl.value = '';
         if (ratingEl) ratingEl.value = '';
@@ -101,6 +149,16 @@
         page = 1;
         loadDiscover();
       });
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      if (searchEl) searchEl.value = '';
+      if (genreEl) genreEl.value = '';
+      if (yearEl) yearEl.value = '';
+      if (ratingEl) ratingEl.value = '';
+      if (sortEl) sortEl.value = 'popularity.desc';
+      page = 1;
+      loadDiscover();
     });
 
     prevBtn?.addEventListener('click', () => {
@@ -123,60 +181,125 @@
     }
   }
 
-  // 3. TOP RATED: /top-rated
+  // 3. TOP RATED LEADERBOARD: /top-rated (Ranked List + Credibility Vote Threshold)
   const trSec = document.querySelector('[data-page="top-rated"]');
   if (trSec) {
-    const grid = document.getElementById('tr-grid');
+    const listEl = document.getElementById('tr-list');
+    const minVotesEl = document.getElementById('tr-min-votes');
+    const genreEl = document.getElementById('tr-genre');
     const yearEl = document.getElementById('tr-year');
+    const resetBtn = document.getElementById('tr-reset');
     const prevBtn = document.getElementById('tr-prev');
     const nextBtn = document.getElementById('tr-next');
     const pageInfo = document.getElementById('tr-page-info');
     let type = 'movie';
     let page = 1;
     let totalPages = 500;
+    let genreCache = {};
+
+    async function getGenreMap(t) {
+      if (genreCache[t]) return genreCache[t];
+      try {
+        const d = await M.api(`genre/${t}/list`);
+        genreCache[t] = new Map((d.genres || []).map((g) => [g.id, g.name]));
+      } catch {
+        genreCache[t] = new Map();
+      }
+      return genreCache[t];
+    }
+
+    function renderRankRow(item, rank, t, gMap) {
+      const title = item.title || item.name || 'Untitled';
+      const year = (item.release_date || item.first_air_date || '').slice(0, 4) || 'TBA';
+      const score = Number(item.vote_average || 0);
+      const pct = Math.min(100, Math.round(score * 10));
+      const votes = Number(item.vote_count || 0).toLocaleString();
+      const genres = (item.genre_ids || [])
+        .slice(0, 3)
+        .map((id) => gMap.get(id))
+        .filter(Boolean)
+        .join(' · ');
+      const topCls = rank <= 3 ? ` rank-top-${rank}` : '';
+      return `
+        <a href="/${t}/${item.id}" class="rank-row">
+          <div class="rank-num${topCls}">#${rank}</div>
+          <img src="${M.esc(M.poster(item.poster_path, 'w154'))}" alt="${M.esc(title)}" width="54" height="81" loading="lazy" decoding="async" class="rank-thumb" />
+          <div class="rank-info">
+            <div class="rank-title">${M.esc(title)}</div>
+            <div class="rank-meta">
+              <span>${M.esc(year)}</span>
+              ${genres ? `<span>· ${M.esc(genres)}</span>` : ''}
+            </div>
+            ${item.overview ? `<p class="rank-overview">${M.esc(item.overview)}</p>` : ''}
+          </div>
+          <div class="rank-score-col">
+            <div class="rank-score">★ ${score.toFixed(2)}</div>
+            <div class="rank-votes">${votes} votes</div>
+            <progress class="rank-bar" value="${pct}" max="100"></progress>
+          </div>
+        </a>`;
+    }
 
     async function loadTopRated() {
-      if (!grid) return;
-      grid.innerHTML = '<div class="status-box">Loading top rated...</div>';
+      if (!listEl) return;
+      listEl.innerHTML = '<div class="status-box">Loading ranked leaderboard...</div>';
       try {
-        let data;
+        const minVotes = Number(minVotesEl?.value || (type === 'tv' ? 2000 : 5000));
+        const params = {
+          page,
+          sort_by: 'vote_average.desc',
+          'vote_count.gte': minVotes,
+          with_genres: genreEl?.value || '',
+        };
         if (yearEl?.value) {
-          const params = {
-            page,
-            sort_by: 'vote_average.desc',
-            'vote_count.gte': 150,
-          };
           params[type === 'tv' ? 'first_air_date_year' : 'primary_release_year'] = yearEl.value;
-          data = await M.api(`discover/${type}`, params);
-        } else {
-          data = await M.api(`${type}/top_rated`, { page });
         }
+        const [data, gMap] = await Promise.all([M.api(`discover/${type}`, params), getGenreMap(type)]);
         const items = data.results || [];
         totalPages = Math.min(data.total_pages || 1, 500);
-        grid.innerHTML = items.length
-          ? items.map((x) => M.cardHtml(x, type, false)).join('')
-          : '<div class="status-box">No titles found for this year.</div>';
+        const offset = (page - 1) * 20;
+        listEl.innerHTML = items.length
+          ? items.map((x, idx) => renderRankRow(x, offset + idx + 1, type, gMap)).join('')
+          : '<div class="status-box">No titles match these criteria. Try lowering the minimum votes threshold.</div>';
         if (pageInfo) pageInfo.textContent = `Page ${page} of ${totalPages}`;
         if (prevBtn) prevBtn.disabled = page <= 1;
         if (nextBtn) nextBtn.disabled = page >= totalPages;
       } catch {
-        grid.innerHTML = '<div class="status-box">Failed to load top rated titles.</div>';
+        listEl.innerHTML = '<div class="status-box">Failed to load top rated titles.</div>';
       }
     }
 
     trSec.querySelectorAll('[data-tr-type]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         type = btn.dataset.trType;
         page = 1;
         trSec.querySelectorAll('[data-tr-type]').forEach((b) => b.classList.toggle('active', b === btn));
+        if (minVotesEl) minVotesEl.value = type === 'tv' ? '2000' : '5000';
+        if (genreEl) {
+          const gMap = await getGenreMap(type);
+          genreEl.innerHTML =
+            '<option value="">All Genres</option>' +
+            [...gMap.entries()].map(([id, name]) => `<option value="${id}">${M.esc(name)}</option>`).join('');
+        }
         loadTopRated();
       });
     });
 
-    yearEl?.addEventListener('change', () => {
+    [minVotesEl, genreEl, yearEl].forEach((el) => {
+      el?.addEventListener('change', () => {
+        page = 1;
+        loadTopRated();
+      });
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      if (minVotesEl) minVotesEl.value = type === 'tv' ? '2000' : '5000';
+      if (genreEl) genreEl.value = '';
+      if (yearEl) yearEl.value = '';
       page = 1;
       loadTopRated();
     });
+
     prevBtn?.addEventListener('click', () => {
       if (page > 1) {
         page--;

@@ -18,18 +18,21 @@ const [popularRes, genresRes] = await Promise.all([
 const shows = (popularRes?.results || []).slice(0, 20);
 const genres = genresRes?.genres || [];
 const currentYear = new Date().getFullYear();
-const years = Array.from({ length: 45 }, (_, i) => currentYear - i);
+const years = Array.from({ length: 50 }, (_, i) => currentYear - i);
 ---
 
 <BaseLayout
   title="Discover TV Shows — Popular, Airing Today & Top Rated | Movie DB"
-  description="Explore popular TV series, airing episodes, seasons, cast, and streaming platforms."
+  description="Search and explore popular TV series, airing episodes, seasons, cast, and streaming platforms."
   pageScript="/js/pages.js"
 >
   <section class="section" data-page="discover" data-media-type="tv">
     <div class="container">
       <div class="section-head">
-        <h1 class="section-title">TV Shows</h1>
+        <div>
+          <h1 class="section-title">TV Shows</h1>
+          <p class="card-sub">Search or filter TV series using the right panel</p>
+        </div>
         <div class="tabs" role="group" aria-label="TV category">
           <button type="button" class="tab-btn active" data-cat="popular">Popular</button>
           <button type="button" class="tab-btn" data-cat="airing_today">Airing Today</button>
@@ -38,49 +41,74 @@ const years = Array.from({ length: 45 }, (_, i) => currentYear - i);
         </div>
       </div>
 
-      <form class="filter-bar" id="discover-form">
-        <div class="field">
-          <label for="filter-genre">Genre</label>
-          <select id="filter-genre" class="select">
-            <option value="">All Genres</option>
-            {genres.map((g) => <option value={g.id}>{g.name}</option>)}
-          </select>
-        </div>
-        <div class="field">
-          <label for="filter-year">First Air Year</label>
-          <select id="filter-year" class="select">
-            <option value="">Any Year</option>
-            {years.map((y) => <option value={y}>{y}</option>)}
-          </select>
-        </div>
-        <div class="field">
-          <label for="filter-rating">Min Rating</label>
-          <select id="filter-rating" class="select">
-            <option value="">Any Rating</option>
-            <option value="8">8.0+</option>
-            <option value="7">7.0+</option>
-            <option value="6">6.0+</option>
-            <option value="5">5.0+</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="filter-sort">Sort By</label>
-          <select id="filter-sort" class="select">
-            <option value="popularity.desc">Most Popular</option>
-            <option value="vote_average.desc">Highest Rated</option>
-            <option value="first_air_date.desc">Newest Air Date</option>
-          </select>
-        </div>
-      </form>
+      <div class="catalog-layout">
+        <div class="catalog-main">
+          <div class="media-grid" id="discover-grid">
+            {shows.map((item, i) => <MediaCard item={item} type="tv" eager={i < 6} />)}
+          </div>
 
-      <div class="media-grid" id="discover-grid">
-        {shows.map((item, i) => <MediaCard item={item} type="tv" eager={i < 6} />)}
-      </div>
+          <div class="pagination" id="discover-pagination">
+            <button type="button" class="btn btn-secondary" id="prev-page" disabled>← Previous</button>
+            <span class="page-info" id="page-info">Page 1</span>
+            <button type="button" class="btn btn-secondary" id="next-page">Next →</button>
+          </div>
+        </div>
 
-      <div class="pagination" id="discover-pagination">
-        <button type="button" class="btn btn-secondary" id="prev-page" disabled>← Previous</button>
-        <span class="page-info" id="page-info">Page 1</span>
-        <button type="button" class="btn btn-secondary" id="next-page">Next →</button>
+        <aside class="filter-sidebar" aria-label="TV show filters">
+          <form class="sidebar-card" id="discover-form">
+            <div class="sidebar-head">
+              <strong class="sidebar-title">Search &amp; Filters</strong>
+              <button type="button" class="sidebar-reset" id="filter-reset">Reset</button>
+            </div>
+
+            <div class="field">
+              <label for="filter-search">Search TV Shows</label>
+              <input
+                type="search"
+                id="filter-search"
+                class="input"
+                placeholder="Type series title..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field">
+              <label for="filter-sort">Sort By</label>
+              <select id="filter-sort" class="select">
+                <option value="popularity.desc">Most Popular</option>
+                <option value="vote_average.desc">Highest Rated (500+ votes)</option>
+                <option value="first_air_date.desc">Newest Air Date</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="filter-genre">Genre</label>
+              <select id="filter-genre" class="select">
+                <option value="">All Genres</option>
+                {genres.map((g) => <option value={g.id}>{g.name}</option>)}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="filter-year">First Air Year</label>
+              <select id="filter-year" class="select">
+                <option value="">Any Year</option>
+                {years.map((y) => <option value={y}>{y}</option>)}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="filter-rating">Min TMDB Rating</label>
+              <select id="filter-rating" class="select">
+                <option value="">Any Rating</option>
+                <option value="8">★ 8.0+</option>
+                <option value="7">★ 7.0+</option>
+                <option value="6">★ 6.0+</option>
+                <option value="5">★ 5.0+</option>
+              </select>
+            </div>
+          </form>
+        </aside>
       </div>
     </div>
   </section>

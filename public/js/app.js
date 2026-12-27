@@ -147,6 +147,16 @@
   });
 
   let searchTimer;
+  searchInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const q = searchInput.value.trim();
+      if (q.length >= 1) {
+        e.preventDefault();
+        window.location.href = `/search?q=${encodeURIComponent(q)}`;
+      }
+    }
+  });
+
   searchInput?.addEventListener('input', () => {
     clearTimeout(searchTimer);
     const q = searchInput.value.trim();

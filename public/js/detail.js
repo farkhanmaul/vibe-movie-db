@@ -1528,9 +1528,12 @@
             <p class="overview" id="detail-overview">${M.esc(d.overview || 'No synopsis available.')}</p>
             <div class="btn-row">
               ${trailer ? `<button type="button" class="btn btn-primary" id="play-trailer-btn">▶ Watch Trailer</button>` : ''}
-              <button type="button" class="btn btn-secondary" id="toggle-wrapped-btn">+ Add to Wrapped</button>
-              <button type="button" class="btn btn-secondary" id="toggle-watchlist-btn">+ Watchlist</button>
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
+            </div>
+            <div class="personal-actions-row" aria-label="Personal local tools">
+              <span class="personal-label">Saved locally</span>
+              <button type="button" class="btn-personal" id="toggle-watchlist-btn">+ Watchlist</button>
+              <button type="button" class="btn-personal" id="toggle-wrapped-btn">+ Add to Wrapped</button>
             </div>
             ${renderExternalLinks(d.external_ids, false)}
             ${
@@ -1697,9 +1700,12 @@
             <p class="overview" id="detail-overview">${M.esc(d.overview || 'No synopsis available.')}</p>
             <div class="btn-row">
               ${trailer ? `<button type="button" class="btn btn-primary" id="play-trailer-btn">▶ Watch Trailer</button>` : ''}
-              <button type="button" class="btn btn-secondary" id="toggle-wrapped-btn">+ Add to Wrapped</button>
-              <button type="button" class="btn btn-secondary" id="toggle-watchlist-btn">+ Watchlist</button>
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
+            </div>
+            <div class="personal-actions-row" aria-label="Personal local tools">
+              <span class="personal-label">Saved locally</span>
+              <button type="button" class="btn-personal" id="toggle-watchlist-btn">+ Watchlist</button>
+              <button type="button" class="btn-personal" id="toggle-wrapped-btn">+ Add to Wrapped</button>
             </div>
             ${renderExternalLinks(d.external_ids, false)}
             <div class="stat-grid">
@@ -1945,8 +1951,8 @@
                   : ''
               }
             </div>
-            <p class="overview ${(d.biography || '').length > 560 ? 'bio-clamped' : ''}" id="person-bio">${M.esc(d.biography || 'No biography available on TMDB.')}</p>
-            ${(d.biography || '').length > 560 ? `<button type="button" class="rev-toggle-btn mb-16" id="person-bio-toggle">Read full biography ▾</button>` : ''}
+            <p class="overview person-bio-text" id="person-bio">${M.esc(d.biography || 'No biography available on TMDB.')}</p>
+            <button type="button" class="rev-toggle-btn mb-16" id="person-bio-toggle" hidden>Read full biography ▾</button>
           </div>
           </div>
         </div>
@@ -2050,12 +2056,29 @@
 
     const bioEl = document.getElementById('person-bio');
     const bioToggle = document.getElementById('person-bio-toggle');
+    let bioExpanded = false;
+
+    function syncBioClamp() {
+      if (!bioEl || !bioToggle) return;
+      bioEl.classList.remove('bio-clamped');
+      const fullH = bioEl.scrollHeight;
+      const needsClamp = fullH > 145;
+      if (!needsClamp) {
+        bioToggle.hidden = true;
+        bioExpanded = false;
+        return;
+      }
+      bioToggle.hidden = false;
+      bioEl.classList.toggle('bio-clamped', !bioExpanded);
+      bioToggle.textContent = bioExpanded ? 'Show less ▴' : 'Read full biography ▾';
+    }
+
     if (bioEl && bioToggle) {
-      let expanded = false;
+      requestAnimationFrame(syncBioClamp);
       bioToggle.addEventListener('click', () => {
-        expanded = !expanded;
-        bioEl.classList.toggle('bio-clamped', !expanded);
-        bioToggle.textContent = expanded ? 'Show less ▴' : 'Read full biography ▾';
+        bioExpanded = !bioExpanded;
+        bioEl.classList.toggle('bio-clamped', !bioExpanded);
+        bioToggle.textContent = bioExpanded ? 'Show less ▴' : 'Read full biography ▾';
       });
     }
     if (d.biography && bioEl) {
@@ -2066,11 +2089,13 @@
         if (lang === 'en') {
           bioEl.textContent = d.biography;
           if (bioStatus) bioStatus.textContent = '';
+          requestAnimationFrame(syncBioClamp);
           return true;
         }
         if (cachedBioId) {
           bioEl.textContent = cachedBioId;
           if (bioStatus) bioStatus.textContent = '';
+          requestAnimationFrame(syncBioClamp);
           return true;
         }
         if (bioStatus) bioStatus.textContent = 'Translating...';
@@ -2090,6 +2115,7 @@
             cachedBioId = translated;
             bioEl.textContent = cachedBioId;
             if (bioStatus) bioStatus.textContent = '';
+            requestAnimationFrame(syncBioClamp);
             return true;
           }
           if (bioStatus) bioStatus.textContent = 'Unavailable';

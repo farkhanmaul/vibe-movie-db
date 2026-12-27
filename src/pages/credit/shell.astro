@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Credit Details — Movie DB"
+  description="Detailed cast or crew credit information from TMDB."
+  pageScript="/js/detail.js"
+>
+  <div id="detail-root" data-detail-kind="credit">
+    <section class="detail-hero">
+      <div class="container detail-grid" aria-busy="true">
+        <div class="skel skel-detail-poster"></div>
+        <div class="skel-detail-col">
+          <div class="skel skel-h1"></div>
+          <div class="skel skel-line"></div>
+          <div class="skel skel-para"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

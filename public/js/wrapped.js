@@ -304,7 +304,7 @@
 
     const heroTry = document.getElementById('hero-try-btn');
     if (heroTry) {
-      heroTry.textContent = mode === 'custom' ? '➕ Add More Titles' : '✨ Find Your Archetype';
+      heroTry.textContent = mode === 'custom' ? '+ Add More Titles' : 'Find Your Archetype';
     }
 
     const recsGrid = document.getElementById('w-recs-grid');
@@ -726,7 +726,7 @@
     } finally {
       if (dlBtn) {
         dlBtn.disabled = false;
-        dlBtn.textContent = '📸 Export IG Story Card (9:16)';
+        dlBtn.textContent = 'Export IG Story Card (9:16)';
       }
     }
   }
@@ -1053,8 +1053,8 @@
     const url = encodeShareUrl(st, archKey);
     try {
       await navigator.clipboard.writeText(url);
-      copyBtn.textContent = '✅ Link Copied!';
-      setTimeout(() => { copyBtn.textContent = '🔗 Copy Link'; }, 2000);
+      copyBtn.textContent = 'Link Copied';
+      setTimeout(() => { copyBtn.textContent = 'Copy Link'; }, 2000);
     } catch {
       prompt('Copy your Wrapped link:', url);
     }

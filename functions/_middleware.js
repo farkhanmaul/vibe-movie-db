@@ -74,7 +74,7 @@ const ROUTE_SPECS = [
   {
     regex: /^\/(?:person|cast|crew)\/(\d+)\/?$/,
     shell: '/person/shell/',
-    tmdb: (id) => `person/${id}?language=en-US&append_to_response=combined_credits,images,tagged_images,external_ids`,
+    tmdb: (id) => `person/${id}?language=en-US&append_to_response=combined_credits,images,tagged_images,external_ids,translations`,
     meta: (d, id) => ({
       title: `${d.name || 'Person'} — Filmography & Credits | Movie DB`,
       description: (d.biography || `Explore movies, TV shows, and credits for ${d.name || 'this person'}.`).slice(0, 160),
@@ -145,6 +145,17 @@ const ROUTE_SPECS = [
       description: (d.description || `Browse movies curated in ${d.name || 'this TMDB list'}.`).slice(0, 160),
       image: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : `${SITE}/favicon.svg`,
       canonical: `${SITE}/list/${id}`,
+    }),
+  },
+  {
+    regex: /^\/credit\/([A-Za-z0-9]+)\/?$/,
+    shell: '/credit/shell/',
+    tmdb: (id) => `credit/${id}`,
+    meta: (d, id) => ({
+      title: `${d.person?.name || 'Credit'} in ${d.media?.title || d.media?.name || 'Title'} — Movie DB`,
+      description: `${d.job || d.department || 'Credit'} details for ${d.person?.name || 'talent'}.`,
+      image: d.person?.profile_path ? `https://image.tmdb.org/t/p/w500${d.person.profile_path}` : `${SITE}/favicon.svg`,
+      canonical: `${SITE}/credit/${id}`,
     }),
   },
   {

@@ -26,20 +26,22 @@ const versionedPageScript = pageScript
   ? `${pageScript}${pageScript.includes('?') ? '&' : '?'}v=${assetVer}`
   : undefined;
 
-const navLinks = [
-  { href: '/', label: 'Home' },
-  { href: '/wrapped', label: 'Wrapped ✨' },
+const primaryNav = [
   { href: '/movies', label: 'Movies' },
   { href: '/tv', label: 'TV Shows' },
   { href: '/top-rated', label: 'Top Rated' },
-  { href: '/genres', label: 'Genres' },
-  { href: '/people', label: 'People' },
+  { href: '/wrapped', label: 'Wrapped' },
 ];
 
-const isActive = (href: string) => {
-  if (href === '/') return pathname === '/';
-  return pathname === href || pathname.startsWith(`${href}/`);
-};
+const exploreNav = [
+  { href: '/genres', label: 'Genres', desc: 'Browse by movie & TV genre' },
+  { href: '/people', label: 'People', desc: 'Trending actors & directors' },
+  { href: '/providers', label: 'Streaming & Regions', desc: 'Watch platforms & certifications' },
+  { href: '/search', label: 'Advanced Search', desc: 'Titles, studios, keywords & IMDb ID' },
+];
+
+const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+const exploreActive = exploreNav.some((x) => isActive(x.href));
 ---
 
 <!doctype html>
@@ -58,7 +60,7 @@ const isActive = (href: string) => {
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Movie DB · farkhanmaul.id" />
+    <meta property="og:site_name" content="Movie DB" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
@@ -78,13 +80,16 @@ const isActive = (href: string) => {
     <header class="site-header">
       <div class="container nav-bar">
         <a href="/" class="brand" aria-label="Movie DB Home">
-          <img src="/favicon.svg" alt="" width="28" height="28" class="brand-mark" />
-          <span>MOVIE<span class="brand-accent">DB</span></span>
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" class="brand-mark" aria-hidden="true">
+            <rect width="64" height="64" rx="16" fill="#e11d48"></rect>
+            <path d="M25 20.4c0-1.6 1.75-2.6 3.12-1.78l18.2 11.1c1.34.8 1.34 2.76 0 3.56l-18.2 11.1c-1.37.82-3.12-.18-3.12-1.78V20.4Z" fill="#ffffff"></path>
+          </svg>
+          <span class="brand-wordmark">MOVIE<span class="brand-accent">DB</span></span>
         </a>
 
         <nav class="nav-links" id="primary-nav" aria-label="Primary navigation">
           {
-            navLinks.map((item) => (
+            primaryNav.map((item) => (
               <a
                 href={item.href}
                 class="nav-link"
@@ -94,6 +99,31 @@ const isActive = (href: string) => {
               </a>
             ))
           }
+
+          <div class="nav-dropdown" id="explore-dropdown">
+            <button
+              type="button"
+              class={`nav-link nav-dropdown-btn ${exploreActive ? 'is-current' : ''}`}
+              id="explore-btn"
+              aria-expanded="false"
+              aria-controls="explore-menu"
+            >
+              <span>Explore</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </button>
+            <div class="nav-dropdown-menu" id="explore-menu" hidden>
+              {
+                exploreNav.map((sub) => (
+                  <a href={sub.href} class="nav-dropdown-item" aria-current={isActive(sub.href) ? 'page' : undefined}>
+                    <strong>{sub.label}</strong>
+                    <span>{sub.desc}</span>
+                  </a>
+                ))
+              }
+            </div>
+          </div>
         </nav>
 
         <div class="nav-actions">
@@ -101,13 +131,13 @@ const isActive = (href: string) => {
             type="button"
             class="search-trigger"
             id="open-search-btn"
-            aria-label="Search movies, TV shows, and people"
+            aria-label="Search movies, TV shows, people, or IMDb ID"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <path d="m21 21-4.35-4.35"></path>
             </svg>
-            <span class="search-label-text">Search...</span>
+            <span class="search-label-text">Search movies, shows, IMDb ID...</span>
             <span class="kbd" aria-hidden="true">/</span>
           </button>
 
@@ -116,9 +146,15 @@ const isActive = (href: string) => {
             class="icon-btn"
             id="theme-toggle-btn"
             aria-label="Toggle light and dark theme"
-            title="Toggle theme"
+            title="Switch theme"
           >
-            <span id="theme-icon" aria-hidden="true">☀️</span>
+            <svg id="theme-icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="theme-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
           </button>
 
           <button
@@ -129,7 +165,7 @@ const isActive = (href: string) => {
             aria-expanded="false"
             aria-controls="primary-nav"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h16"></path>
             </svg>
           </button>
@@ -142,20 +178,52 @@ const isActive = (href: string) => {
     </main>
 
     <footer class="site-footer">
-      <div class="container footer-grid">
-        <div>
-          <strong>movie.farkhanmaul.id</strong> · Built with Astro 7 &amp; Cloudflare Edge Proxy.<br />
-          <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+      <div class="container">
+        <div class="footer-top">
+          <a href="/" class="brand">
+            <svg width="24" height="24" viewBox="0 0 64 64" fill="none" class="brand-mark" aria-hidden="true">
+              <rect width="64" height="64" rx="16" fill="#e11d48"></rect>
+              <path d="M25 20.4c0-1.6 1.75-2.6 3.12-1.78l18.2 11.1c1.34.8 1.34 2.76 0 3.56l-18.2 11.1c-1.37.82-3.12-.18-3.12-1.78V20.4Z" fill="#ffffff"></path>
+            </svg>
+            <span class="brand-wordmark">MOVIE<span class="brand-accent">DB</span></span>
+          </a>
+          <p class="footer-lead">Ad-free cinema discovery, verified rankings, and personal watch analytics.</p>
         </div>
-        <div class="footer-links">
-          <a href="/movies">Movies</a>
-          <a href="/tv">TV Shows</a>
-          <a href="/top-rated">Top Rated</a>
-          <a href="/genres">Genres</a>
-          <a href="/people">People</a>
-          <a href="/providers">Streaming ID &amp; API Info</a>
-          <a href="/search">Search</a>
-          <a href="https://farkhanmaul.id" rel="noopener noreferrer">farkhanmaul.id</a>
+
+        <div class="footer-cols">
+          <div class="footer-col">
+            <h3 class="footer-col-title">Discover</h3>
+            <a href="/movies">Popular Movies</a>
+            <a href="/movies?tab=now_playing">Now Playing</a>
+            <a href="/movies?tab=upcoming">Coming Soon</a>
+            <a href="/tv">TV Series</a>
+          </div>
+          <div class="footer-col">
+            <h3 class="footer-col-title">Browse</h3>
+            <a href="/top-rated">Top Rated Leaderboard</a>
+            <a href="/genres">All Genres</a>
+            <a href="/people">Actors &amp; Directors</a>
+            <a href="/providers">Streaming Platforms</a>
+          </div>
+          <div class="footer-col">
+            <h3 class="footer-col-title">Personal</h3>
+            <a href="/wrapped">Cinema Wrapped</a>
+            <a href="/search">Advanced Search</a>
+            <a href="/providers">Age Certifications</a>
+            <a href="/search?q=tt1160419">IMDb ID Lookup</a>
+          </div>
+          <div class="footer-col">
+            <h3 class="footer-col-title">Ecosystem</h3>
+            <a href="https://farkhanmaul.id" rel="noopener noreferrer">Farkhan Maulana</a>
+            <a href="https://uratnadi.id" rel="noopener noreferrer">UratNadi</a>
+            <a href="https://pantauweb.farkhanmaul.id" rel="noopener noreferrer">PantauWeb</a>
+            <a href="https://status.farkhanmaul.id" rel="noopener noreferrer">System Status</a>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© 2026 Movie DB · Indonesia</span>
+          <span>Data &amp; imagery provided by TMDB. Not endorsed or certified by TMDB.</span>
         </div>
       </div>
     </footer>
@@ -164,7 +232,7 @@ const isActive = (href: string) => {
     <div class="modal-backdrop" id="search-modal" hidden role="dialog" aria-modal="true" aria-label="Search movies, TV shows, and people">
       <div class="modal-panel">
         <div class="modal-head">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
             <path d="m21 21-4.35-4.35"></path>
           </svg>
@@ -172,13 +240,17 @@ const isActive = (href: string) => {
             type="search"
             id="modal-search-input"
             class="modal-search-input"
-            placeholder="Search movies, TV shows, actors..."
+            placeholder="Search movies, TV shows, actors, or IMDb ID (tt...) — press Enter for all"
             autocomplete="off"
           />
-          <button type="button" class="icon-btn" id="close-search-btn" aria-label="Close search">✕</button>
+          <button type="button" class="icon-btn" id="close-search-btn" aria-label="Close search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+          </button>
         </div>
         <div class="modal-results" id="modal-search-results">
-          <div class="status-box">Type at least 2 characters to search TMDB...</div>
+          <div class="status-box">Type at least 2 characters (or paste an IMDb ID like tt1160419)...</div>
         </div>
       </div>
     </div>
@@ -188,7 +260,11 @@ const isActive = (href: string) => {
       <div class="modal-panel wide">
         <div class="modal-head">
           <strong id="trailer-title" class="flex-1">Official Trailer</strong>
-          <button type="button" class="icon-btn" id="close-trailer-btn" aria-label="Close trailer">✕</button>
+          <button type="button" class="icon-btn" id="close-trailer-btn" aria-label="Close trailer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+          </button>
         </div>
         <div class="trailer-wrap" id="trailer-container"></div>
       </div>

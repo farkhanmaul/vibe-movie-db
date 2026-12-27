@@ -934,6 +934,21 @@
         } else if (tab === 'languages') {
           const list = await M.api('configuration/languages');
           metaBox.innerHTML = `<div class="chip-list">${(list || []).slice(0, 80).map((l) => `<span class="chip">${M.esc(l.iso_639_1)} · ${M.esc(l.english_name)}</span>`).join('')}</div>`;
+        } else if (tab === 'locales') {
+          const list = await M.api('configuration/primary_translations');
+          metaBox.innerHTML = `<div class="stat-label mb-16">TMDB Supported Primary Locales (${(list || []).length})</div><div class="chip-list">${(list || []).slice(0, 90).map((loc) => `<span class="chip">${M.esc(loc)}</span>`).join('')}</div>`;
+        } else if (tab === 'timezones') {
+          const list = await M.api('configuration/timezones');
+          metaBox.innerHTML = `<div class="crew-dept-grid">${(list || [])
+            .slice(0, 36)
+            .map(
+              (tz) => `
+            <div class="crew-dept-box">
+              <div class="stat-label mb-16">${M.esc(tz.iso_3166_1)}</div>
+              <div class="card-sub">${M.esc((tz.zones || []).slice(0, 4).join(', '))}</div>
+            </div>`
+            )
+            .join('')}</div>`;
         } else if (tab === 'jobs') {
           const list = await M.api('configuration/jobs');
           metaBox.innerHTML = `<div class="crew-dept-grid">${(list || [])

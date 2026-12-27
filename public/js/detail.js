@@ -16,7 +16,7 @@
   }
 
   function extractId() {
-    const match = window.location.pathname.match(/\/(\d+)\/?$/);
+    const match = window.location.pathname.match(/\/([A-Za-z0-9]+)\/?$/);
     return match ? match[1] : null;
   }
 
@@ -260,7 +260,7 @@
                     (m) => `
                   <div class="crew-line">
                     <a href="/person/${m.id}" class="section-link">${M.esc(m.name)}</a>
-                    <span class="muted"> · ${M.esc(m.job)}</span>
+                    <span class="muted"> · ${m.credit_id ? `<a href="/credit/${M.esc(m.credit_id)}">${M.esc(m.job)}</a>` : M.esc(m.job)}</span>
                   </div>`
                   )
                   .join('')}
@@ -450,7 +450,7 @@
     if (!btn || !M.watchlist) return;
     const sync = () => {
       const active = M.watchlist.has(item.media_type, item.id);
-      btn.textContent = active ? '✓ On Watchlist' : '🔖 Watchlist';
+      btn.textContent = active ? '✓ On Watchlist' : '+ Watchlist';
       btn.classList.toggle('btn-wrapped-added', active);
     };
     sync();
@@ -1041,6 +1041,7 @@
     const crewList = dedup(d.combined_credits?.crew);
     const portraits = (d.images?.profiles || []).slice(0, 10);
     const tagged = (d.tagged_images?.results || []).slice(0, 8);
+    const bioTrans = d.translations?.translations || [];
 
     let activeTab = castList.length ? 'cast' : 'crew';
     let activeSort = 'newest';
@@ -1126,6 +1127,29 @@
           <div class="media-grid" id="person-credits-grid"></div>
         </div>
       </section>
+
+      ${
+        bioTrans.length
+          ? `<section class="section">
+              <div class="container">
+                <details class="season-item">
+                  <summary class="season-summary">
+                    <span>Available Biography Translations <span class="muted">(${bioTrans.length} languages)</span></span>
+                    <span class="muted">Expand ▾</span>
+                  </summary>
+                  <div class="season-body">
+                    <div class="chip-list mt-12">
+                      ${bioTrans
+                        .slice(0, 40)
+                        .map((t) => `<span class="chip">${M.esc(t.english_name || t.name)} (${M.esc(t.iso_639_1)})</span>`)
+                        .join('')}
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </section>`
+          : ''
+      }
       </div>
     `;
 
@@ -1220,6 +1244,31 @@
           <div class="section-head"><h2 class="section-title">Popular Movies by ${M.esc(d.name)}</h2></div>
           <div class="media-grid">
             ${(moviesRes.results || []).map((x) => M.cardHtml(x, 'movie', false)).join('')}
+          </div>
+        </div>
+      </section>
+      </div>
+    `;
+  }
+
+  async function renderCredit(id, initialData) {
+    const d = initialData || (await M.api(`credit/${id}`));
+    const person = d.person || {};
+    const media = d.media || {};
+    const mtype = d.media_type === 'tv' ? 'tv' : 'movie';
+    root.innerHTML = `
+      <div class="detail-reveal">
+      <section class="detail-hero">
+        <div class="container detail-grid">
+          <img src="${M.esc(M.profile(person.profile_path, 'w500'))}" alt="${M.esc(person.name || 'Credit')}" width="500" height="750" class="detail-poster" />
+          <div>
+            <span class="pill">${M.esc(d.credit_type || 'Credit')} · ${M.esc(d.department || 'Film')}</span>
+            <h1 class="detail-title mt-12">${M.esc(person.name || 'Talent')}</h1>
+            <p class="tagline">${M.esc(d.job || media.character || 'Contributor')} in ${M.esc(media.title || media.name || 'Title')}</p>
+            <div class="btn-row mt-16">
+              ${person.id ? `<a href="/person/${person.id}" class="btn btn-primary">View Person Profile →</a>` : ''}
+              ${media.id ? `<a href="/${mtype}/${media.id}" class="btn btn-secondary">Open ${mtype === 'tv' ? 'TV Series' : 'Movie'} →</a>` : ''}
+            </div>
           </div>
         </div>
       </section>
@@ -1516,6 +1565,7 @@
       else if (kind === 'network') await renderNetwork(id, initial?.data);
       else if (kind === 'keyword') await renderKeyword(id, initial?.data);
       else if (kind === 'list') await renderList(id, initial?.data);
+      else if (kind === 'credit') await renderCredit(id, initial?.data);
       else if (kind === 'genre') await renderGenre(id, initial?.data);
     } catch {
       root.innerHTML = '<section class="section"><div class="container"><div class="status-box">Failed to load details from TMDB. Please try again.</div></div></section>';

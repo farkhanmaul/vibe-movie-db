@@ -50,6 +50,7 @@ const requiredFiles = [
   'network/shell/index.html',
   'keyword/shell/index.html',
   'list/shell/index.html',
+  'credit/shell/index.html',
   '404.html',
   '_headers',
   'robots.txt',

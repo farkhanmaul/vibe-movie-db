@@ -8,7 +8,7 @@ const ALLOWED_PATTERNS = [
   /^tv\/\d+(\/(credits|aggregate_credits|videos|similar|recommendations|watch\/providers|content_ratings|keywords|reviews|images|external_ids|alternative_titles|translations|episode_groups|lists|screened_theatrically))?$/,
   /^tv\/\d+\/season\/\d+(\/(images|videos|aggregate_credits|episode\/\d+(\/(credits|videos|images|translations))?))?$/,
   /^person\/popular$/,
-  /^person\/\d+(\/(combined_credits|movie_credits|tv_credits|images|tagged_images|external_ids))?$/,
+  /^person\/\d+(\/(combined_credits|movie_credits|tv_credits|images|tagged_images|external_ids|translations))?$/,
   /^genre\/(movie|tv)\/list$/,
   /^discover\/(movie|tv)$/,
   /^search\/(multi|movie|tv|person|collection|company|keyword)$/,
@@ -17,11 +17,12 @@ const ALLOWED_PATTERNS = [
   /^network\/\d+(\/(images|alternative_names))?$/,
   /^keyword\/\d+$/,
   /^list\/\d+$/,
+  /^credit\/[A-Za-z0-9]+$/,
   /^review\/[A-Za-z0-9]+$/,
   /^watch\/providers\/(movie|tv|regions)$/,
   /^certification\/(movie|tv)\/list$/,
   /^find\/tt\d+$/,
-  /^configuration(\/(countries|languages|jobs))?$/,
+  /^configuration(\/(countries|languages|jobs|primary_translations|timezones))?$/,
 ];
 
 const ALLOWED_QUERY_KEYS = new Set([

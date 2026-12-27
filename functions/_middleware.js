@@ -84,7 +84,7 @@ const ROUTE_SPECS = [
     meta: (d, id) => ({
       title: `${d.name || 'Person'} — Filmography & Credits | Movie DB`,
       description: (d.biography || `Explore movies, TV shows, and credits for ${d.name || 'this person'}.`).slice(0, 160),
-      image: d.profile_path ? `https://image.tmdb.org/t/p/w500${d.profile_path}` : `${SITE}/favicon.svg`,
+      image: d.profile_path ? `https://image.tmdb.org/t/p/w500${d.profile_path}` : `${SITE}/og-default.png`,
       canonical: `${SITE}/person/${id}`,
       jsonLd: {
         '@context': 'https://schema.org',
@@ -105,7 +105,7 @@ const ROUTE_SPECS = [
       description: (d.overview || `Browse all movies in ${d.name || 'this collection'}.`).slice(0, 160),
       image: d.backdrop_path
         ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`
-        : `${SITE}/favicon.svg`,
+        : `${SITE}/og-default.png`,
       canonical: `${SITE}/collection/${id}`,
     }),
   },
@@ -116,7 +116,7 @@ const ROUTE_SPECS = [
     meta: (d, id) => ({
       title: `${d.name || 'Production Studio'} — Movies | Movie DB`,
       description: `Discover top movies produced by ${d.name || 'this studio'}${d.origin_country ? ` (${d.origin_country})` : ''}.`,
-      image: d.logo_path ? `https://image.tmdb.org/t/p/w500${d.logo_path}` : `${SITE}/favicon.svg`,
+      image: d.logo_path ? `https://image.tmdb.org/t/p/w500${d.logo_path}` : `${SITE}/og-default.png`,
       canonical: `${SITE}/company/${id}`,
     }),
   },
@@ -127,7 +127,7 @@ const ROUTE_SPECS = [
     meta: (d, id) => ({
       title: `${d.name || 'TV Network'} — Original Series | Movie DB`,
       description: `Browse top TV shows and originals airing on ${d.name || 'this network'}.`,
-      image: d.logo_path ? `https://image.tmdb.org/t/p/w500${d.logo_path}` : `${SITE}/favicon.svg`,
+      image: d.logo_path ? `https://image.tmdb.org/t/p/w500${d.logo_path}` : `${SITE}/og-default.png`,
       canonical: `${SITE}/network/${id}`,
     }),
   },
@@ -138,7 +138,7 @@ const ROUTE_SPECS = [
     meta: (d, id) => ({
       title: `#${d.name || 'Topic'} — Movies & TV Shows | Movie DB`,
       description: `Explore movies and TV series tagged with "${d.name || 'this topic'}" on movie.farkhanmaul.id.`,
-      image: `${SITE}/favicon.svg`,
+      image: `${SITE}/og-default.png`,
       canonical: `${SITE}/keyword/${id}`,
     }),
   },
@@ -149,7 +149,7 @@ const ROUTE_SPECS = [
     meta: (d, id) => ({
       title: `${d.name || 'Curated List'} — Community List | Movie DB`,
       description: (d.description || `Browse movies curated in ${d.name || 'this TMDB list'}.`).slice(0, 160),
-      image: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : `${SITE}/favicon.svg`,
+      image: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : `${SITE}/og-default.png`,
       canonical: `${SITE}/list/${id}`,
     }),
   },
@@ -160,7 +160,7 @@ const ROUTE_SPECS = [
     meta: (d, id) => ({
       title: `${d.person?.name || 'Credit'} in ${d.media?.title || d.media?.name || 'Title'} — Movie DB`,
       description: `${d.job || d.department || 'Credit'} details for ${d.person?.name || 'talent'}.`,
-      image: d.person?.profile_path ? `https://image.tmdb.org/t/p/w500${d.person.profile_path}` : `${SITE}/favicon.svg`,
+      image: d.person?.profile_path ? `https://image.tmdb.org/t/p/w500${d.person.profile_path}` : `${SITE}/og-default.png`,
       canonical: `${SITE}/credit/${id}`,
     }),
   },
@@ -174,7 +174,7 @@ const ROUTE_SPECS = [
       return {
         title: `${name} Movies & TV Shows — Movie DB`,
         description: `Explore popular and top-rated ${name} movies and TV series on movie.farkhanmaul.id.`,
-        image: `${SITE}/favicon.svg`,
+        image: `${SITE}/og-default.png`,
         canonical: `${SITE}/genre/${id}`,
       };
     },
@@ -312,8 +312,47 @@ export async function onRequest(context) {
       });
     }
 
+function trimSsrPayload(data) {
+  if (!data || typeof data !== 'object') return data;
+  const out = { ...data };
+  if (out.credits) {
+    const keyJobs = new Set(['Director', 'Writer', 'Screenplay', 'Story', 'Producer', 'Executive Producer', 'Original Music Composer', 'Director of Photography']);
+    out.credits = {
+      cast: (out.credits.cast || []).slice(0, 24),
+      crew: (out.credits.crew || []).filter((c) => keyJobs.has(c.job)).slice(0, 24),
+    };
+  }
+  if (out.aggregate_credits) {
+    out.aggregate_credits = {
+      cast: (out.aggregate_credits.cast || []).slice(0, 24),
+      crew: (out.aggregate_credits.crew || []).slice(0, 24),
+    };
+  }
+  if (out.videos?.results) {
+    out.videos = { results: out.videos.results.slice(0, 12) };
+  }
+  if (out['watch/providers']?.results) {
+    const wp = out['watch/providers'].results;
+    const keep = {};
+    if (wp.ID) keep.ID = wp.ID;
+    if (wp.US) keep.US = wp.US;
+    out['watch/providers'] = { results: keep };
+  }
+  if (out.release_dates?.results) {
+    out.release_dates = {
+      results: out.release_dates.results.filter((r) => r.iso_3166_1 === 'ID' || r.iso_3166_1 === 'US'),
+    };
+  }
+  if (out.content_ratings?.results) {
+    out.content_ratings = {
+      results: out.content_ratings.results.filter((r) => r.iso_3166_1 === 'ID' || r.iso_3166_1 === 'US'),
+    };
+  }
+  return out;
+}
+
     const meta = spec.meta(data, id);
-    const payload = safeJsonForScript({ id, data });
+    const payload = safeJsonForScript({ id, data: trimSsrPayload(data) });
 
     const rewriter = new HTMLRewriter()
       .on('title', {

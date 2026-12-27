@@ -86,6 +86,19 @@ const years = Array.from({ length: 50 }, (_, i) => currentYear - i);
             </div>
 
             <div class="field">
+              <label for="filter-lang">Original Language</label>
+              <select id="filter-lang" class="select">
+                <option value="">All Languages</option>
+                <option value="id">Indonesian (ID)</option>
+                <option value="en">English (EN)</option>
+                <option value="ko">Korean (KO)</option>
+                <option value="ja">Japanese (JA)</option>
+                <option value="zh">Chinese (ZH)</option>
+                <option value="es">Spanish (ES)</option>
+              </select>
+            </div>
+
+            <div class="field">
               <label for="filter-provider">Streaming (Indonesia)</label>
               <select id="filter-provider" class="select">
                 <option value="">All Platforms</option>
@@ -96,6 +109,15 @@ const years = Array.from({ length: 50 }, (_, i) => currentYear - i);
                 <option value="1899">Max (HBO)</option>
                 <option value="489">Vidio</option>
                 <option value="283">Crunchyroll</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="filter-monetize">Watch Access (ID)</label>
+              <select id="filter-monetize" class="select">
+                <option value="">Any Access</option>
+                <option value="flatrate">Subscription (Flatrate)</option>
+                <option value="free">Free</option>
               </select>
             </div>
 

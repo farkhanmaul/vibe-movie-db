@@ -50,6 +50,318 @@
     return '';
   }
 
+  function renderExternalLinks(ext, isPerson = false) {
+    if (!ext) return '';
+    const links = [];
+    if (ext.imdb_id) {
+      links.push([`https://www.imdb.com/${isPerson ? 'name' : 'title'}/${encodeURIComponent(ext.imdb_id)}/`, 'IMDb ↗']);
+    }
+    if (ext.instagram_id) links.push([`https://www.instagram.com/${encodeURIComponent(ext.instagram_id)}/`, 'Instagram ↗']);
+    if (ext.twitter_id) links.push([`https://x.com/${encodeURIComponent(ext.twitter_id)}`, 'X ↗']);
+    if (ext.wikidata_id) links.push([`https://www.wikidata.org/wiki/${encodeURIComponent(ext.wikidata_id)}`, 'Wikidata ↗']);
+    if (!links.length) return '';
+    return `<div class="ext-links">${links
+      .map(([href, label]) => `<a href="${href}" target="_blank" rel="noopener noreferrer" class="ext-pill">${label}</a>`)
+      .join('')}</div>`;
+  }
+
+  function renderKeywordsHtml(keywordsObj, isTv = false) {
+    const list = (isTv ? keywordsObj?.results : keywordsObj?.keywords) || [];
+    if (!list.length) return '';
+    return `
+      <div class="kw-row">
+        <span class="stat-label">Topics</span>
+        <div class="chip-list">
+          ${list
+            .slice(0, 14)
+            .map((k) => `<a href="/keyword/${k.id}" class="kw-chip">#${M.esc(k.name)}</a>`)
+            .join('')}
+        </div>
+      </div>`;
+  }
+
+  function renderVideosSection(videos) {
+    const list = (videos?.results || []).filter((v) => v.site === 'YouTube').slice(0, 10);
+    if (list.length <= 1) return '';
+    return `
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title">Videos, Trailers &amp; Clips (${list.length})</h2>
+          </div>
+          <div class="video-rail">
+            ${list
+              .map(
+                (v) => `
+              <button type="button" class="video-card" data-yt-key="${M.esc(v.key)}" data-yt-title="${M.esc(v.name)}">
+                <div class="video-thumb-wrap">
+                  <img src="https://i.ytimg.com/vi/${encodeURIComponent(v.key)}/mqdefault.jpg" alt="${M.esc(v.name)}" width="320" height="180" loading="lazy" class="video-thumb" />
+                  <span class="video-play-icon">▶</span>
+                  <span class="card-type">${M.esc(v.type || 'Clip')}</span>
+                </div>
+                <div class="video-card-title">${M.esc(v.name)}</div>
+              </button>`
+              )
+              .join('')}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function renderGallerySection(images) {
+    const backdrops = (images?.backdrops || []).slice(0, 12);
+    const posters = (images?.posters || []).slice(0, 12);
+    const logos = (images?.logos || []).slice(0, 8);
+    if (!backdrops.length && !posters.length && !logos.length) return '';
+
+    return `
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title">Images &amp; HD Wallpapers</h2>
+            <div class="tabs" role="group" aria-label="Gallery category">
+              ${backdrops.length ? `<button type="button" class="tab-btn active" data-gal-tab="backdrops">Backdrops (${backdrops.length})</button>` : ''}
+              ${posters.length ? `<button type="button" class="tab-btn ${!backdrops.length ? 'active' : ''}" data-gal-tab="posters">Posters (${posters.length})</button>` : ''}
+              ${logos.length ? `<button type="button" class="tab-btn" data-gal-tab="logos">Logos (${logos.length})</button>` : ''}
+            </div>
+          </div>
+
+          <div class="gallery-grid" id="gal-backdrops" ${!backdrops.length ? 'hidden' : ''}>
+            ${backdrops
+              .map(
+                (img) => `
+              <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item">
+                <img src="https://image.tmdb.org/t/p/w780${M.esc(img.file_path)}" alt="Backdrop wallpaper" width="780" height="439" loading="lazy" class="gallery-img" />
+                <span class="gallery-dl">HD ${img.width || ''}×${img.height || ''} ↗</span>
+              </a>`
+              )
+              .join('')}
+          </div>
+
+          <div class="gallery-grid gallery-posters" id="gal-posters" ${backdrops.length ? 'hidden' : ''}>
+            ${posters
+              .map(
+                (img) => `
+              <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item">
+                <img src="https://image.tmdb.org/t/p/w342${M.esc(img.file_path)}" alt="Alternative poster" width="342" height="513" loading="lazy" class="gallery-img" />
+                <span class="gallery-dl">Original ↗</span>
+              </a>`
+              )
+              .join('')}
+          </div>
+
+          <div class="gallery-grid gallery-logos" id="gal-logos" hidden>
+            ${logos
+              .map(
+                (img) => `
+              <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item gallery-logo-box">
+                <img src="https://image.tmdb.org/t/p/w500${M.esc(img.file_path)}" alt="Official title logo" loading="lazy" class="gallery-logo-img" />
+              </a>`
+              )
+              .join('')}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function renderReviewsSection(reviewsObj, title) {
+    const list = (reviewsObj?.results || []).slice(0, 4);
+    if (!list.length) return '';
+    return `
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title">Community Reviews (${reviewsObj.total_results || list.length})</h2>
+          </div>
+          <div class="review-list">
+            ${list
+              .map((r, idx) => {
+                const rating = r.author_details?.rating;
+                const excerpt = (r.content || '').slice(0, 480) + ((r.content || '').length > 480 ? '...' : '');
+                return `
+                <article class="review-card">
+                  <div class="review-head">
+                    <div>
+                      <strong>${M.esc(r.author || 'TMDB User')}</strong>
+                      <span class="card-sub"> · ${M.esc((r.created_at || '').slice(0, 10))}</span>
+                    </div>
+                    <div class="review-head-right">
+                      ${rating ? `<span class="rating-inline">★ ${rating}/10</span>` : ''}
+                      <button type="button" class="translate-btn" data-rev-translate="${idx}" data-rev-title="${M.esc(title)}">🌐 ID</button>
+                    </div>
+                  </div>
+                  <p class="review-text" id="rev-body-${idx}">${M.esc(excerpt)}</p>
+                </article>`;
+              })
+              .join('')}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function renderCrewAccordion(crew) {
+    if (!Array.isArray(crew) || !crew.length) return '';
+    const byDept = new Map();
+    for (const c of crew) {
+      const dept = c.department || 'Other';
+      if (!byDept.has(dept)) byDept.set(dept, []);
+      const arr = byDept.get(dept);
+      if (arr.length < 10 && !arr.some((x) => x.id === c.id && x.job === c.job)) {
+        arr.push(c);
+      }
+    }
+    const ordered = ['Directing', 'Writing', 'Camera', 'Sound', 'Editing', 'Production', 'Art']
+      .filter((k) => byDept.has(k))
+      .map((k) => [k, byDept.get(k)]);
+    if (!ordered.length) return '';
+    return `
+      <details class="season-item">
+        <summary class="season-summary">
+          <span>Full Crew Breakdown <span class="muted">(${crew.length} credits across ${ordered.length} departments)</span></span>
+          <span class="muted">Expand ▾</span>
+        </summary>
+        <div class="season-body">
+          <div class="crew-dept-grid mt-12">
+            ${ordered
+              .map(
+                ([dept, members]) => `
+              <div class="crew-dept-box">
+                <div class="stat-label mb-16">${M.esc(dept)}</div>
+                ${members
+                  .map(
+                    (m) => `
+                  <div class="crew-line">
+                    <a href="/person/${m.id}" class="section-link">${M.esc(m.name)}</a>
+                    <span class="muted"> · ${M.esc(m.job)}</span>
+                  </div>`
+                  )
+                  .join('')}
+              </div>`
+              )
+              .join('')}
+          </div>
+        </div>
+      </details>`;
+  }
+
+  function renderDeepMetadataAccordion(d, isTv = false) {
+    const blocks = [];
+
+    // 1. Release Dates by Country (#11)
+    if (!isTv && d.release_dates?.results?.length) {
+      const types = { 1: 'Premiere', 2: 'Limited', 3: 'Theatrical', 4: 'Digital', 5: 'Physical', 6: 'TV' };
+      const picks = ['ID', 'US', 'GB', 'JP', 'KR']
+        .map((cc) => d.release_dates.results.find((r) => r.iso_3166_1 === cc))
+        .filter(Boolean);
+      if (picks.length) {
+        blocks.push(`
+          <details class="season-item">
+            <summary class="season-summary">
+              <span>Release Dates by Country <span class="muted">(Indonesia, US, Digital &amp; Theatrical)</span></span>
+              <span class="muted">Expand ▾</span>
+            </summary>
+            <div class="season-body">
+              <div class="meta-table mt-12">
+                ${picks
+                  .map((r) =>
+                    (r.release_dates || [])
+                      .slice(0, 3)
+                      .map(
+                        (rd) => `
+                      <div class="meta-row">
+                        <strong>${M.esc(r.iso_3166_1)}</strong>
+                        <span>${M.esc((rd.release_date || '').slice(0, 10))}</span>
+                        <span class="pill">${M.esc(types[rd.type] || 'Release')}</span>
+                        ${rd.certification ? `<span class="cert-badge">${M.esc(rd.certification)}</span>` : ''}
+                      </div>`
+                      )
+                      .join('')
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </details>`);
+      }
+    }
+
+    // 2. TV Episode Groups (#20)
+    if (isTv && d.episode_groups?.results?.length) {
+      blocks.push(`
+        <details class="season-item">
+          <summary class="season-summary">
+            <span>Alternative Episode Orders <span class="muted">(${d.episode_groups.results.length} episode groups)</span></span>
+            <span class="muted">Expand ▾</span>
+          </summary>
+          <div class="season-body">
+            <div class="meta-table mt-12">
+              ${d.episode_groups.results
+                .slice(0, 8)
+                .map(
+                  (g) => `
+                <div class="meta-row">
+                  <strong>${M.esc(g.name)}</strong>
+                  <span class="muted">${g.group_count || 0} groups · ${g.episode_count || 0} episodes</span>
+                </div>`
+                )
+                .join('')}
+            </div>
+          </div>
+        </details>`);
+    }
+
+    // 3. Alternative Titles (#17)
+    const alts = (isTv ? d.alternative_titles?.results : d.alternative_titles?.titles) || [];
+    if (alts.length) {
+      blocks.push(`
+        <details class="season-item">
+          <summary class="season-summary">
+            <span>Alternative &amp; Regional Titles <span class="muted">(${alts.length} titles)</span></span>
+            <span class="muted">Expand ▾</span>
+          </summary>
+          <div class="season-body">
+            <div class="chip-list mt-12">
+              ${alts
+                .slice(0, 20)
+                .map((a) => `<span class="chip">${M.esc(a.iso_3166_1)}: ${M.esc(a.title)}</span>`)
+                .join('')}
+            </div>
+          </div>
+        </details>`);
+    }
+
+    // 4. Available Translations (#21)
+    const trans = d.translations?.translations || [];
+    if (trans.length) {
+      blocks.push(`
+        <details class="season-item">
+          <summary class="season-summary">
+            <span>Available TMDB Translations <span class="muted">(${trans.length} languages)</span></span>
+            <span class="muted">Expand ▾</span>
+          </summary>
+          <div class="season-body">
+            <div class="chip-list mt-12">
+              ${trans
+                .slice(0, 36)
+                .map((t) => `<span class="chip">${M.esc(t.english_name || t.name)} (${M.esc(t.iso_639_1)})</span>`)
+                .join('')}
+            </div>
+          </div>
+        </details>`);
+    }
+
+    const crewBlock = renderCrewAccordion(d.credits?.crew);
+    if (crewBlock) blocks.unshift(crewBlock);
+
+    if (!blocks.length) return '';
+    return `
+      <section class="section">
+        <div class="container">
+          <div class="section-head"><h2 class="section-title">Deep Metadata, Crew &amp; Releases</h2></div>
+          <div class="season-list">${blocks.join('')}</div>
+        </div>
+      </section>`;
+  }
+
   function renderProvidersHtml(providersObj, region) {
     const data = providersObj?.results?.[region];
     if (!data) {
@@ -75,10 +387,10 @@
             ${list
               .map(
                 (p) => `
-              <span class="provider-chip">
+              <a href="/movies?provider=${p.provider_id}" class="provider-chip">
                 ${p.logo_path ? `<img src="https://image.tmdb.org/t/p/w92${M.esc(p.logo_path)}" alt="" width="26" height="26" loading="lazy" />` : ''}
                 <span>${M.esc(p.provider_name)}</span>
-              </span>`
+              </a>`
               )
               .join('')}
           </div>
@@ -127,10 +439,8 @@
       btn.disabled = true;
       btn.textContent = '⏳ Translating...';
       try {
-        // 1. Try official TMDB Indonesian translation first (free & fast)
         const idData = await M.api(`${mediaType}/${id}`, { language: 'id-ID' }).catch(() => null);
         let translated = (idData?.overview || '').trim();
-        // 2. Fallback to Groq AI translation if TMDB id-ID synopsis is missing or identical
         if (!translated || translated === originalOverview.trim()) {
           const res = await fetch('/api/ai-parse', {
             method: 'POST',
@@ -169,6 +479,76 @@
     btn.addEventListener('click', () => {
       M.wrapped.toggle(item);
       sync();
+    });
+  }
+
+  function bindInteractiveMediaSections() {
+    // Video clip cards -> open YouTube lightbox
+    root.querySelectorAll('[data-yt-key]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        M.openTrailer(btn.dataset.ytKey, btn.dataset.ytTitle || 'Video Clip');
+      });
+    });
+
+    // Gallery category tabs
+    root.querySelectorAll('[data-gal-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.galTab;
+        root.querySelectorAll('[data-gal-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        ['backdrops', 'posters', 'logos'].forEach((k) => {
+          const el = document.getElementById(`gal-${k}`);
+          if (el) el.hidden = k !== t;
+        });
+      });
+    });
+
+    // Community Review Translate buttons (EN <-> ID via Groq AI)
+    root.querySelectorAll('[data-rev-translate]').forEach((btn) => {
+      const idx = btn.dataset.revTranslate;
+      const p = document.getElementById(`rev-body-${idx}`);
+      if (!p) return;
+      const orig = p.textContent || '';
+      let cached = null;
+      let isId = false;
+      btn.addEventListener('click', async () => {
+        if (isId) {
+          p.textContent = orig;
+          isId = false;
+          btn.classList.remove('is-id');
+          btn.textContent = '🌐 ID';
+          return;
+        }
+        if (cached) {
+          p.textContent = cached;
+          isId = true;
+          btn.classList.add('is-id');
+          btn.textContent = '🌐 EN';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = '⏳';
+        try {
+          const res = await fetch('/api/ai-parse', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: 'translate', title: btn.dataset.revTitle || 'Review', text: orig }),
+          });
+          const data = await res.json();
+          if (data.ok && data.translation) {
+            cached = data.translation;
+            p.textContent = cached;
+            isId = true;
+            btn.classList.add('is-id');
+            btn.textContent = '🌐 EN';
+          } else {
+            btn.textContent = '🌐 ID';
+          }
+        } catch {
+          btn.textContent = '🌐 ID';
+        } finally {
+          btn.disabled = false;
+        }
+      });
     });
   }
 
@@ -236,7 +616,8 @@
     const d =
       initialData ||
       (await M.api(`movie/${id}`, {
-        append_to_response: 'credits,videos,similar,recommendations,watch/providers,release_dates',
+        include_image_language: 'en,null',
+        append_to_response: 'credits,videos,similar,recommendations,watch/providers,release_dates,keywords,reviews,images,external_ids,alternative_titles,translations',
       }));
 
     const trailer = pickTrailer(d.videos);
@@ -273,6 +654,7 @@
               <button type="button" class="btn btn-secondary" id="toggle-watchlist-btn">🔖 Watchlist</button>
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
             </div>
+            ${renderExternalLinks(d.external_ids, false)}
             <div class="stat-grid">
               <div class="stat-box"><div class="stat-label">Status</div><div class="stat-val">${M.esc(d.status || '—')}</div></div>
               <div class="stat-box"><div class="stat-label">Budget</div><div class="stat-val">${M.esc(M.formatMoney(d.budget))}</div></div>
@@ -285,6 +667,7 @@
                   : ''
               }
             </div>
+            ${renderKeywordsHtml(d.keywords, false)}
           </div>
         </div>
       </section>
@@ -319,6 +702,10 @@
       }
 
       ${renderCastSection(d.credits?.cast)}
+      ${renderVideosSection(d.videos)}
+      ${renderGallerySection(d.images)}
+      ${renderReviewsSection(d.reviews, d.title)}
+      ${renderDeepMetadataAccordion(d, false)}
 
       ${
         (d.production_companies || []).length
@@ -359,6 +746,7 @@
     bindWrappedToggle(itemMeta);
     bindWatchlistToggle(itemMeta);
     bindSynopsisTranslate('movie', d.id, d.title, d.overview || '');
+    bindInteractiveMediaSections();
     bindProviders(providers);
   }
 
@@ -366,7 +754,8 @@
     const d =
       initialData ||
       (await M.api(`tv/${id}`, {
-        append_to_response: 'credits,videos,similar,recommendations,watch/providers,content_ratings',
+        include_image_language: 'en,null',
+        append_to_response: 'credits,videos,similar,recommendations,watch/providers,content_ratings,keywords,reviews,images,external_ids,alternative_titles,translations,episode_groups',
       }));
 
     const trailer = pickTrailer(d.videos);
@@ -403,10 +792,15 @@
               <button type="button" class="btn btn-secondary" id="toggle-watchlist-btn">🔖 Watchlist</button>
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
             </div>
+            ${renderExternalLinks(d.external_ids, false)}
             <div class="stat-grid">
               <div class="stat-box"><div class="stat-label">Status</div><div class="stat-val">${M.esc(d.status || '—')}</div></div>
               <div class="stat-box"><div class="stat-label">Type</div><div class="stat-val">${M.esc(d.type || 'Series')}</div></div>
-              <div class="stat-box"><div class="stat-label">Networks</div><div class="stat-val">${M.esc((d.networks || []).map((n) => n.name).join(', ') || '—')}</div></div>
+              <div class="stat-box"><div class="stat-label">Networks</div><div class="stat-val">${
+                (d.networks || []).length
+                  ? d.networks.map((n) => `<a href="/network/${n.id}" class="section-link">${M.esc(n.name)}</a>`).join(', ')
+                  : '—'
+              }</div></div>
               ${
                 (d.created_by || []).length
                   ? `<div class="stat-box"><div class="stat-label">Created By</div><div class="stat-val">${d.created_by
@@ -415,6 +809,7 @@
                   : ''
               }
             </div>
+            ${renderKeywordsHtml(d.keywords, true)}
           </div>
         </div>
       </section>
@@ -457,6 +852,10 @@
       }
 
       ${renderCastSection(d.credits?.cast)}
+      ${renderVideosSection(d.videos)}
+      ${renderGallerySection(d.images)}
+      ${renderReviewsSection(d.reviews, d.name)}
+      ${renderDeepMetadataAccordion(d, true)}
       ${renderRelated('Recommended Series', d.recommendations?.results, 'tv')}
       ${renderRelated('Similar TV Shows', d.similar?.results, 'tv')}
       </div>
@@ -482,6 +881,7 @@
     bindWrappedToggle(tvMeta);
     bindWatchlistToggle(tvMeta);
     bindSynopsisTranslate('tv', d.id, d.name, d.overview || '');
+    bindInteractiveMediaSections();
     bindProviders(providers);
 
     root.querySelectorAll('details[data-season-num]').forEach((details) => {
@@ -506,10 +906,39 @@
                 <div class="fw-700">E${ep.episode_number} · ${M.esc(ep.name)}</div>
                 <div class="card-sub">${M.esc(ep.air_date || 'TBA')}${ep.runtime ? ` · ${ep.runtime}m` : ''}${ep.vote_average ? ` · ★ ${ep.vote_average.toFixed(1)}` : ''}</div>
                 <p class="muted mt-12">${M.esc(ep.overview || 'No episode description.')}</p>
+                <details class="ep-extra" data-ep-season="${num}" data-ep-num="${ep.episode_number}">
+                  <summary class="ep-extra-sum">Guest Stars, Director &amp; Clips ▾</summary>
+                  <div class="ep-extra-body muted">Loading episode credits...</div>
+                </details>
               </div>
             </div>`
             )
             .join('');
+
+          body.querySelectorAll('details[data-ep-num]').forEach((epDet) => {
+            epDet.addEventListener('toggle', async () => {
+              if (!epDet.open || epDet.dataset.loaded === '1') return;
+              const sNum = epDet.dataset.epSeason;
+              const eNum = epDet.dataset.epNum;
+              const target = epDet.querySelector('.ep-extra-body');
+              try {
+                const ed = await M.api(`tv/${id}/season/${sNum}/episode/${eNum}`, { append_to_response: 'credits,videos' });
+                epDet.dataset.loaded = '1';
+                const guests = (ed.guest_stars || ed.credits?.guest_stars || []).slice(0, 8);
+                const dirs = (ed.crew || ed.credits?.crew || []).filter((c) => c.job === 'Director');
+                const clip = (ed.videos?.results || []).find((v) => v.site === 'YouTube');
+                target.innerHTML = `
+                  ${dirs.length ? `<div class="mt-12"><strong>Directed by:</strong> ${dirs.map((x) => `<a href="/person/${x.id}" class="section-link">${M.esc(x.name)}</a>`).join(', ')}</div>` : ''}
+                  ${guests.length ? `<div class="mt-12"><strong>Guest Stars:</strong> ${guests.map((g) => `<a href="/person/${g.id}" class="section-link">${M.esc(g.name)}</a>`).join(', ')}</div>` : '<div class="mt-12 muted">No guest stars listed.</div>'}
+                  ${clip ? `<div class="mt-12"><button type="button" class="btn btn-secondary btn-sm" data-yt-key="${M.esc(clip.key)}" data-yt-title="${M.esc(clip.name)}">▶ Play Episode Clip</button></div>` : ''}`;
+                target.querySelectorAll('[data-yt-key]').forEach((b) => {
+                  b.addEventListener('click', () => M.openTrailer(b.dataset.ytKey, b.dataset.ytTitle));
+                });
+              } catch {
+                target.textContent = 'Could not load episode credits.';
+              }
+            });
+          });
         } catch {
           body.innerHTML = '<p class="muted mt-12">Could not load season episodes.</p>';
         }
@@ -518,7 +947,9 @@
   }
 
   async function renderPerson(id, initialData) {
-    const d = initialData || (await M.api(`person/${id}`, { append_to_response: 'combined_credits' }));
+    const d =
+      initialData ||
+      (await M.api(`person/${id}`, { append_to_response: 'combined_credits,images,tagged_images,external_ids' }));
     const castCredits = (d.combined_credits?.cast || [])
       .filter((x) => x.media_type === 'movie' || x.media_type === 'tv')
       .sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
@@ -526,7 +957,6 @@
       .filter((x) => x.media_type === 'movie' || x.media_type === 'tv')
       .sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
 
-    // Deduplicate by media_type + id
     const dedup = (arr) => {
       const seen = new Set();
       return arr.filter((x) => {
@@ -538,8 +968,11 @@
     };
     const castList = dedup(castCredits);
     const crewList = dedup(crewCredits);
+    const portraits = (d.images?.profiles || []).slice(0, 10);
+    const tagged = (d.tagged_images?.results || []).slice(0, 8);
 
     root.innerHTML = `
+      <div class="detail-reveal">
       <section class="detail-hero">
         <div class="container detail-grid">
           <img src="${M.esc(M.profile(d.profile_path, 'w500'))}" alt="${M.esc(d.name)}" width="500" height="750" class="detail-poster" />
@@ -551,10 +984,39 @@
               ${d.deathday ? `<span>Died: ${M.esc(d.deathday)}</span>` : ''}
               ${d.place_of_birth ? `<span>${M.esc(d.place_of_birth)}</span>` : ''}
             </div>
-            <p class="overview">${M.esc(d.biography || 'No biography available on TMDB.')}</p>
+            ${renderExternalLinks(d.external_ids, true)}
+            <p class="overview mt-16">${M.esc(d.biography || 'No biography available on TMDB.')}</p>
           </div>
         </div>
       </section>
+
+      ${
+        portraits.length || tagged.length
+          ? `<section class="section">
+              <div class="container">
+                <div class="section-head"><h2 class="section-title">Photos &amp; Scene Stills</h2></div>
+                <div class="gallery-grid gallery-posters">
+                  ${portraits
+                    .map(
+                      (img) => `
+                    <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item">
+                      <img src="https://image.tmdb.org/t/p/w342${M.esc(img.file_path)}" alt="${M.esc(d.name)} portrait" width="342" height="513" loading="lazy" class="gallery-img" />
+                    </a>`
+                    )
+                    .join('')}
+                  ${tagged
+                    .map(
+                      (img) => `
+                    <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item">
+                      <img src="https://image.tmdb.org/t/p/w500${M.esc(img.file_path)}" alt="${M.esc(img.media?.title || img.media?.name || d.name)}" loading="lazy" class="gallery-img" />
+                    </a>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            </section>`
+          : ''
+      }
 
       <section class="section">
         <div class="container">
@@ -570,6 +1032,7 @@
           </div>
         </div>
       </section>
+      </div>
     `;
 
     const grid = document.getElementById('person-credits-grid');
@@ -588,6 +1051,7 @@
     const d = initialData || (await M.api(`collection/${id}`));
     const parts = (d.parts || []).slice().sort((a, b) => (a.release_date || '9999').localeCompare(b.release_date || '9999'));
     root.innerHTML = `
+      <div class="detail-reveal">
       <section class="detail-hero">
         <img src="${M.esc(M.backdrop(d.backdrop_path, 'w1280'))}" alt="" width="1280" height="720" class="hero-bg" />
         <div class="container detail-grid">
@@ -607,6 +1071,7 @@
           </div>
         </div>
       </section>
+      </div>
     `;
   }
 
@@ -617,6 +1082,7 @@
     ]);
 
     root.innerHTML = `
+      <div class="detail-reveal">
       <section class="section">
         <div class="container">
           <div class="collection-banner mb-16">
@@ -637,7 +1103,165 @@
           </div>
         </div>
       </section>
+      </div>
     `;
+  }
+
+  async function renderNetwork(id, initialData) {
+    const d = initialData || (await M.api(`network/${id}`));
+    let sort = 'popularity.desc';
+    let page = 1;
+    let totalPages = 500;
+
+    root.innerHTML = `
+      <div class="detail-reveal">
+      <section class="section">
+        <div class="container">
+          <div class="collection-banner mb-16">
+            <div>
+              <span class="pill">TV Network</span>
+              <h1 class="detail-title mt-12">${M.esc(d.name)}</h1>
+              <div class="facts">
+                ${d.headquarters ? `<span>HQ: ${M.esc(d.headquarters)}</span>` : ''}
+                ${d.origin_country ? `<span>Country: ${M.esc(d.origin_country)}</span>` : ''}
+              </div>
+            </div>
+            ${d.logo_path ? `<img src="https://image.tmdb.org/t/p/w300${M.esc(d.logo_path)}" alt="${M.esc(d.name)}" class="company-logo" />` : ''}
+          </div>
+
+          <div class="catalog-layout">
+            <div class="catalog-main">
+              <div class="media-grid" id="net-grid">${M.skeletonCards(10)}</div>
+              <div class="pagination">
+                <button type="button" class="btn btn-secondary" id="net-prev" disabled>← Previous</button>
+                <span class="page-info" id="net-page-info">Page 1</span>
+                <button type="button" class="btn btn-secondary" id="net-next">Next →</button>
+              </div>
+            </div>
+            <aside class="filter-sidebar">
+              <div class="sidebar-card">
+                <div class="sidebar-head"><strong class="sidebar-title">Network Filters</strong></div>
+                <div class="field">
+                  <label for="net-sort">Sort By</label>
+                  <select id="net-sort" class="select">
+                    <option value="popularity.desc">Most Popular</option>
+                    <option value="vote_average.desc">Highest Rated (500+ votes)</option>
+                    <option value="first_air_date.desc">Newest Air Date</option>
+                  </select>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+      </div>
+    `;
+
+    const grid = document.getElementById('net-grid');
+    const sortEl = document.getElementById('net-sort');
+    const prevBtn = document.getElementById('net-prev');
+    const nextBtn = document.getElementById('net-next');
+    const pageInfo = document.getElementById('net-page-info');
+
+    async function load() {
+      grid.innerHTML = M.skeletonCards(10);
+      const params = { with_networks: id, sort_by: sort, page };
+      if (sort === 'vote_average.desc') params['vote_count.gte'] = 500;
+      const res = await M.api('discover/tv', params);
+      const items = res.results || [];
+      totalPages = Math.min(res.total_pages || 1, 500);
+      grid.innerHTML = items.length ? items.map((x) => M.cardHtml(x, 'tv', false)).join('') : '<div class="status-box">No shows found.</div>';
+      pageInfo.textContent = `Page ${page} of ${totalPages}`;
+      prevBtn.disabled = page <= 1;
+      nextBtn.disabled = page >= totalPages;
+    }
+
+    sortEl?.addEventListener('change', () => { sort = sortEl.value; page = 1; load(); });
+    prevBtn?.addEventListener('click', () => { if (page > 1) { page--; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+    nextBtn?.addEventListener('click', () => { if (page < totalPages) { page++; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+    await load();
+  }
+
+  async function renderKeyword(id, initialData) {
+    const d = initialData || (await M.api(`keyword/${id}`));
+    let type = 'movie';
+    let sort = 'popularity.desc';
+    let page = 1;
+    let totalPages = 500;
+
+    root.innerHTML = `
+      <div class="detail-reveal">
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <span class="pill">Topic Keyword</span>
+              <h1 class="section-title mt-12">#${M.esc(d.name || `Topic #${id}`)}</h1>
+            </div>
+            <div class="tabs" role="group" aria-label="Keyword media type">
+              <button type="button" class="tab-btn active" data-kw-type="movie">Movies</button>
+              <button type="button" class="tab-btn" data-kw-type="tv">TV Shows</button>
+            </div>
+          </div>
+
+          <div class="catalog-layout">
+            <div class="catalog-main">
+              <div class="media-grid" id="kw-grid">${M.skeletonCards(10)}</div>
+              <div class="pagination">
+                <button type="button" class="btn btn-secondary" id="kw-prev" disabled>← Previous</button>
+                <span class="page-info" id="kw-page-info">Page 1</span>
+                <button type="button" class="btn btn-secondary" id="kw-next">Next →</button>
+              </div>
+            </div>
+            <aside class="filter-sidebar">
+              <div class="sidebar-card">
+                <div class="sidebar-head"><strong class="sidebar-title">Topic Filters</strong></div>
+                <div class="field">
+                  <label for="kw-sort">Sort By</label>
+                  <select id="kw-sort" class="select">
+                    <option value="popularity.desc">Most Popular</option>
+                    <option value="vote_average.desc">Highest Rated</option>
+                  </select>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+      </div>
+    `;
+
+    const grid = document.getElementById('kw-grid');
+    const sortEl = document.getElementById('kw-sort');
+    const prevBtn = document.getElementById('kw-prev');
+    const nextBtn = document.getElementById('kw-next');
+    const pageInfo = document.getElementById('kw-page-info');
+
+    async function load() {
+      grid.innerHTML = M.skeletonCards(10);
+      const params = { with_keywords: id, sort_by: sort, page };
+      if (sort === 'vote_average.desc') params['vote_count.gte'] = type === 'tv' ? 200 : 500;
+      const res = await M.api(`discover/${type}`, params);
+      const items = res.results || [];
+      totalPages = Math.min(res.total_pages || 1, 500);
+      grid.innerHTML = items.length ? items.map((x) => M.cardHtml(x, type, false)).join('') : '<div class="status-box">No titles tagged with this keyword.</div>';
+      pageInfo.textContent = `Page ${page} of ${totalPages}`;
+      prevBtn.disabled = page <= 1;
+      nextBtn.disabled = page >= totalPages;
+    }
+
+    root.querySelectorAll('[data-kw-type]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        type = btn.dataset.kwType;
+        page = 1;
+        root.querySelectorAll('[data-kw-type]').forEach((b) => b.classList.toggle('active', b === btn));
+        load();
+      });
+    });
+    sortEl?.addEventListener('change', () => { sort = sortEl.value; page = 1; load(); });
+    prevBtn?.addEventListener('click', () => { if (page > 1) { page--; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+    nextBtn?.addEventListener('click', () => { if (page < totalPages) { page++; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+    await load();
   }
 
   async function renderGenre(id, initialData) {
@@ -717,26 +1341,9 @@
         load();
       });
     });
-    sortEl?.addEventListener('change', () => {
-      sort = sortEl.value;
-      page = 1;
-      load();
-    });
-    prevBtn?.addEventListener('click', () => {
-      if (page > 1) {
-        page--;
-        load();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    });
-    nextBtn?.addEventListener('click', () => {
-      if (page < totalPages) {
-        page++;
-        load();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    });
-
+    sortEl?.addEventListener('change', () => { sort = sortEl.value; page = 1; load(); });
+    prevBtn?.addEventListener('click', () => { if (page > 1) { page--; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+    nextBtn?.addEventListener('click', () => { if (page < totalPages) { page++; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
     await load();
   }
 
@@ -753,6 +1360,8 @@
       else if (kind === 'person') await renderPerson(id, initial?.data);
       else if (kind === 'collection') await renderCollection(id, initial?.data);
       else if (kind === 'company') await renderCompany(id, initial?.data);
+      else if (kind === 'network') await renderNetwork(id, initial?.data);
+      else if (kind === 'keyword') await renderKeyword(id, initial?.data);
       else if (kind === 'genre') await renderGenre(id, initial?.data);
     } catch {
       root.innerHTML = '<section class="section"><div class="container"><div class="status-box">Failed to load details from TMDB. Please try again.</div></div></section>';

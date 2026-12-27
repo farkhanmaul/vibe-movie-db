@@ -2,20 +2,23 @@ const TMDB_BASE = 'https://api.themoviedb.org/3';
 
 const ALLOWED_PATTERNS = [
   /^trending\/(all|movie|tv|person)\/(day|week)$/,
-  /^movie\/(popular|now_playing|upcoming|top_rated)$/,
-  /^movie\/\d+(\/(credits|videos|similar|recommendations|watch\/providers|release_dates|keywords|reviews|images|external_ids))?$/,
-  /^tv\/(popular|airing_today|on_the_air|top_rated)$/,
-  /^tv\/\d+(\/(credits|videos|similar|recommendations|watch\/providers|content_ratings|keywords|images|external_ids))?$/,
-  /^tv\/\d+\/season\/\d+$/,
+  /^movie\/(popular|now_playing|upcoming|top_rated|changes)$/,
+  /^movie\/\d+(\/(credits|videos|similar|recommendations|watch\/providers|release_dates|keywords|reviews|images|external_ids|alternative_titles|translations))?$/,
+  /^tv\/(popular|airing_today|on_the_air|top_rated|changes)$/,
+  /^tv\/\d+(\/(credits|videos|similar|recommendations|watch\/providers|content_ratings|keywords|reviews|images|external_ids|alternative_titles|translations|episode_groups))?$/,
+  /^tv\/\d+\/season\/\d+(\/episode\/\d+(\/(credits|videos))?)?$/,
   /^person\/popular$/,
-  /^person\/\d+(\/(combined_credits|movie_credits|tv_credits|images|external_ids))?$/,
+  /^person\/\d+(\/(combined_credits|movie_credits|tv_credits|images|tagged_images|external_ids))?$/,
   /^genre\/(movie|tv)\/list$/,
   /^discover\/(movie|tv)$/,
   /^search\/(multi|movie|tv|person|collection|company|keyword)$/,
   /^collection\/\d+$/,
   /^company\/\d+$/,
   /^network\/\d+$/,
-  /^configuration$/,
+  /^keyword\/\d+$/,
+  /^watch\/providers\/(movie|tv)$/,
+  /^find\/tt\d+$/,
+  /^configuration(\/(countries|languages|jobs))?$/,
 ];
 
 const ALLOWED_QUERY_KEYS = new Set([
@@ -32,6 +35,13 @@ const ALLOWED_QUERY_KEYS = new Set([
   'with_keywords',
   'with_watch_providers',
   'watch_region',
+  'with_watch_monetization_types',
+  'with_original_language',
+  'with_runtime.gte',
+  'with_runtime.lte',
+  'certification_country',
+  'certification.lte',
+  'certification',
   'primary_release_year',
   'first_air_date_year',
   'primary_release_date.gte',
@@ -41,11 +51,13 @@ const ALLOWED_QUERY_KEYS = new Set([
   'vote_count.gte',
   'append_to_response',
   'include_adult',
+  'include_image_language',
+  'external_source',
 ]);
 
 function getCacheTtl(path) {
-  if (path.startsWith('genre/') || path === 'configuration') return 86400;
-  if (path.startsWith('search/')) return 300;
+  if (path.startsWith('genre/') || path.startsWith('configuration') || path.startsWith('watch/providers')) return 86400;
+  if (path.startsWith('search/') || path.endsWith('/changes')) return 300;
   if (path.startsWith('trending/') || path.startsWith('discover/')) return 1800;
   return 3600;
 }
@@ -72,7 +84,7 @@ export async function onRequestGet(context) {
       upstreamUrl.searchParams.set(key, value);
     }
   }
-  if (!upstreamUrl.searchParams.has('language')) {
+  if (!upstreamUrl.searchParams.has('language') && !tmdbPath.startsWith('configuration')) {
     upstreamUrl.searchParams.set('language', 'en-US');
   }
   upstreamUrl.searchParams.set('include_adult', 'false');

@@ -1,0 +1,102 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { fetchTmdbBuild } from '../lib/tmdb';
+
+interface PersonItem {
+  id: number;
+  name: string;
+  profile_path?: string | null;
+  known_for_department?: string;
+  known_for?: Array<{ title?: string; name?: string }>;
+}
+interface PeopleRes {
+  results: PersonItem[];
+}
+
+const trendingPeople = (await fetchTmdbBuild<PeopleRes>('/trending/person/week', { page: 1 }))?.results || [];
+const profileUrl = (p?: string | null) => (p ? `https://image.tmdb.org/t/p/w300${p}` : '/placeholder-person.svg');
+---
+
+<BaseLayout
+  title="Popular & Trending People — Actors & Directors | Movie DB"
+  description="Discover trending actors, directors, and filmmakers on TMDB with full filmographies and credits."
+  pageScript="/js/pages.js"
+>
+  <section class="section" data-page="people">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h1 class="section-title">Popular People</h1>
+          <p class="card-sub">Trending actors, directors, and creators across cinema and television</p>
+        </div>
+        <div class="tabs" role="group" aria-label="People category">
+          <button type="button" class="tab-btn active" data-people-tab="trending">Trending This Week</button>
+          <button type="button" class="tab-btn" data-people-tab="popular">Most Popular</button>
+        </div>
+      </div>
+
+      <div class="catalog-layout">
+        <div class="catalog-main">
+          <div class="results-toolbar">
+            <span class="results-count" id="people-count">Showing trending talent this week</span>
+          </div>
+
+          <div class="cast-grid" id="people-grid">
+            {
+              trendingPeople.slice(0, 20).map((p) => {
+                const kf = (p.known_for || [])
+                  .map((x) => x.title || x.name)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .join(', ');
+                return (
+                  <a href={`/person/${p.id}`} class="person-card">
+                    <div class="poster-wrap">
+                      <img src={profileUrl(p.profile_path)} alt={p.name} width="300" height="450" loading="lazy" class="poster-img" />
+                      {p.known_for_department && <span class="card-type">{p.known_for_department}</span>}
+                    </div>
+                    <div class="card-body">
+                      <h3 class="card-title">{p.name}</h3>
+                      <span class="card-sub">{kf || p.known_for_department || 'Talent'}</span>
+                    </div>
+                  </a>
+                );
+              })
+            }
+          </div>
+
+          <div class="pagination">
+            <button type="button" class="btn btn-secondary" id="ppl-prev" disabled>← Previous</button>
+            <span class="page-info" id="ppl-page-info">Page 1</span>
+            <button type="button" class="btn btn-secondary" id="ppl-next">Next →</button>
+          </div>
+        </div>
+
+        <aside class="filter-sidebar" aria-label="People search and filters">
+          <form class="sidebar-card" id="people-form">
+            <div class="sidebar-head">
+              <strong class="sidebar-title">Search &amp; Filter</strong>
+              <button type="button" class="sidebar-reset" id="ppl-reset">Reset</button>
+            </div>
+
+            <div class="field">
+              <label for="ppl-search">Search People</label>
+              <input type="search" id="ppl-search" class="input" placeholder="e.g. Denis Villeneuve, Zendaya..." autocomplete="off" />
+            </div>
+
+            <div class="field">
+              <label for="ppl-dept">Department</label>
+              <select id="ppl-dept" class="select">
+                <option value="">All Departments</option>
+                <option value="Acting">Acting</option>
+                <option value="Directing">Directing</option>
+                <option value="Writing">Writing</option>
+                <option value="Production">Production</option>
+              </select>
+            </div>
+          </form>
+        </aside>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

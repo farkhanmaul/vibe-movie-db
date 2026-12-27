@@ -43,7 +43,11 @@
     const grid = document.getElementById('discover-grid');
     const formEl = document.getElementById('discover-form');
     const searchEl = document.getElementById('filter-search');
+    const langEl = document.getElementById('filter-lang');
+    const runtimeEl = document.getElementById('filter-runtime');
     const providerEl = document.getElementById('filter-provider');
+    const monetizeEl = document.getElementById('filter-monetize');
+    const certEl = document.getElementById('filter-cert');
     const genreEl = document.getElementById('filter-genre');
     const yearEl = document.getElementById('filter-year');
     const ratingEl = document.getElementById('filter-rating');
@@ -57,12 +61,26 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     let activeCat = urlParams.get('tab') || 'popular';
+    let urlProvider = urlParams.get('provider') || '';
+    if (urlProvider && providerEl) {
+      if (![...providerEl.options].some((o) => o.value === urlProvider)) {
+        const opt = document.createElement('option');
+        opt.value = urlProvider;
+        opt.textContent = `Provider #${urlProvider}`;
+        providerEl.appendChild(opt);
+      }
+      providerEl.value = urlProvider;
+    }
     let page = 1;
     let totalPages = 500;
 
     const hasFilters = () =>
       Boolean(
-        providerEl?.value ||
+        langEl?.value ||
+          runtimeEl?.value ||
+          providerEl?.value ||
+          monetizeEl?.value ||
+          certEl?.value ||
           genreEl?.value ||
           yearEl?.value ||
           ratingEl?.value ||
@@ -73,7 +91,11 @@
       if (!chipsEl) return;
       const chips = [];
       if (searchEl?.value.trim()) chips.push(['search', `Search: "${searchEl.value.trim()}"`]);
+      if (langEl?.value) chips.push(['lang', `Lang: ${langEl.options[langEl.selectedIndex]?.text || ''}`]);
+      if (runtimeEl?.value) chips.push(['runtime', `Duration: ${runtimeEl.options[runtimeEl.selectedIndex]?.text || ''}`]);
       if (providerEl?.value) chips.push(['provider', `Streaming ID: ${providerEl.options[providerEl.selectedIndex]?.text || ''}`]);
+      if (monetizeEl?.value) chips.push(['monetize', `Access: ${monetizeEl.options[monetizeEl.selectedIndex]?.text || ''}`]);
+      if (certEl?.value) chips.push(['cert', `Age: ≤ ${certEl.value}`]);
       if (genreEl?.value) chips.push(['genre', `Genre: ${genreEl.options[genreEl.selectedIndex]?.text || ''}`]);
       if (yearEl?.value) chips.push(['year', `Year: ${yearEl.value}`]);
       if (ratingEl?.value) chips.push(['rating', `Rating: ★ ${ratingEl.value}+`]);
@@ -87,7 +109,11 @@
         btn.addEventListener('click', () => {
           const k = btn.dataset.clearFilter;
           if (k === 'search' && searchEl) searchEl.value = '';
+          if (k === 'lang' && langEl) langEl.value = '';
+          if (k === 'runtime' && runtimeEl) runtimeEl.value = '';
           if (k === 'provider' && providerEl) providerEl.value = '';
+          if (k === 'monetize' && monetizeEl) monetizeEl.value = '';
+          if (k === 'cert' && certEl) certEl.value = '';
           if (k === 'genre' && genreEl) genreEl.value = '';
           if (k === 'year' && yearEl) yearEl.value = '';
           if (k === 'rating' && ratingEl) ratingEl.value = '';
@@ -117,12 +143,27 @@
             page,
             sort_by: sortEl?.value || 'popularity.desc',
             with_genres: genreEl?.value || '',
+            with_original_language: langEl?.value || '',
             'vote_average.gte': ratingEl?.value || '',
             'vote_count.gte': sortEl?.value === 'vote_average.desc' ? minVotes : '',
           };
+          if (runtimeEl?.value === 'short') params['with_runtime.lte'] = 90;
+          if (runtimeEl?.value === 'medium') {
+            params['with_runtime.gte'] = 90;
+            params['with_runtime.lte'] = 130;
+          }
+          if (runtimeEl?.value === 'long') params['with_runtime.gte'] = 150;
           if (providerEl?.value) {
             params.with_watch_providers = providerEl.value;
             params.watch_region = 'ID';
+          }
+          if (monetizeEl?.value) {
+            params.with_watch_monetization_types = monetizeEl.value;
+            params.watch_region = 'ID';
+          }
+          if (certEl?.value && mediaType === 'movie') {
+            params.certification_country = 'US';
+            params['certification.lte'] = certEl.value;
           }
           if (yearEl?.value) {
             params[mediaType === 'tv' ? 'first_air_date_year' : 'primary_release_year'] = yearEl.value;
@@ -187,7 +228,11 @@
         activeCat = btn.dataset.cat;
         page = 1;
         if (searchEl) searchEl.value = '';
+        if (langEl) langEl.value = '';
+        if (runtimeEl) runtimeEl.value = '';
         if (providerEl) providerEl.value = '';
+        if (monetizeEl) monetizeEl.value = '';
+        if (certEl) certEl.value = '';
         if (genreEl) genreEl.value = '';
         if (yearEl) yearEl.value = '';
         if (ratingEl) ratingEl.value = '';
@@ -197,7 +242,7 @@
       });
     });
 
-    [providerEl, genreEl, yearEl, ratingEl, sortEl].forEach((el) => {
+    [langEl, runtimeEl, providerEl, monetizeEl, certEl, genreEl, yearEl, ratingEl, sortEl].forEach((el) => {
       el?.addEventListener('change', () => {
         page = 1;
         loadDiscover();
@@ -206,7 +251,11 @@
 
     resetBtn?.addEventListener('click', () => {
       if (searchEl) searchEl.value = '';
+      if (langEl) langEl.value = '';
+      if (runtimeEl) runtimeEl.value = '';
       if (providerEl) providerEl.value = '';
+      if (monetizeEl) monetizeEl.value = '';
+      if (certEl) certEl.value = '';
       if (genreEl) genreEl.value = '';
       if (yearEl) yearEl.value = '';
       if (ratingEl) ratingEl.value = '';
@@ -230,7 +279,7 @@
       }
     });
 
-    if (urlParams.get('tab') && urlParams.get('tab') !== 'popular') {
+    if ((urlParams.get('tab') && urlParams.get('tab') !== 'popular') || urlProvider) {
       loadDiscover();
     }
   }
@@ -429,6 +478,25 @@
 
       if (resultsEl) resultsEl.innerHTML = `<div class="media-grid">${M.skeletonCards(10)}</div>`;
       try {
+        if (/^tt\d{6,}$/i.test(q)) {
+          const found = await M.api(`find/${q.toLowerCase()}`, { external_source: 'imdb_id' });
+          const hits = [
+            ...(found.movie_results || []).map((x) => ({ ...x, media_type: 'movie' })),
+            ...(found.tv_results || []).map((x) => ({ ...x, media_type: 'tv' })),
+            ...(found.person_results || []).map((x) => ({ ...x, media_type: 'person' })),
+          ];
+          if (hits.length) {
+            resultsEl.innerHTML = `<div class="media-grid">${hits
+              .map((item) =>
+                item.media_type === 'person'
+                  ? `<a href="/person/${item.id}" class="person-card"><div class="poster-wrap"><img src="${M.esc(M.profile(item.profile_path, 'w300'))}" alt="${M.esc(item.name)}" width="300" height="450" class="poster-img" /><span class="card-type">IMDb Match</span></div><div class="card-body"><h3 class="card-title">${M.esc(item.name)}</h3></div></a>`
+                  : M.cardHtml(item, item.media_type, true)
+              )
+              .join('')}</div>`;
+            if (pager) pager.hidden = true;
+            return;
+          }
+        }
         const data = await M.api(`search/${scope}`, { query: q, page });
         const items = data.results || [];
         totalPages = Math.min(data.total_pages || 1, 500);
@@ -440,6 +508,19 @@
         const cards = items
           .map((item) => {
             const type = scope === 'multi' ? item.media_type : scope;
+            if (type === 'collection') {
+              return `
+                <a href="/collection/${item.id}" class="media-card">
+                  <div class="poster-wrap">
+                    <img src="${M.esc(M.poster(item.poster_path))}" alt="${M.esc(item.name)}" width="342" height="513" loading="lazy" class="poster-img" />
+                    <span class="card-type">Franchise</span>
+                  </div>
+                  <div class="card-body">
+                    <h3 class="card-title">${M.esc(item.name)}</h3>
+                    <span class="card-sub">Movie Collection</span>
+                  </div>
+                </a>`;
+            }
             if (type === 'person') {
               return `
                 <a href="/person/${item.id}" class="person-card">
@@ -535,5 +616,145 @@
         card.hidden = Boolean(q && !name.includes(q));
       });
     });
+  }
+
+  // 6. PEOPLE HUB: /people (Trending / Popular + Search + Department filter)
+  const pplSec = document.querySelector('[data-page="people"]');
+  if (pplSec) {
+    const grid = document.getElementById('people-grid');
+    const countEl = document.getElementById('people-count');
+    const searchEl = document.getElementById('ppl-search');
+    const deptEl = document.getElementById('ppl-dept');
+    const resetBtn = document.getElementById('ppl-reset');
+    const prevBtn = document.getElementById('ppl-prev');
+    const nextBtn = document.getElementById('ppl-next');
+    const pageInfo = document.getElementById('ppl-page-info');
+    let tab = 'trending';
+    let page = 1;
+    let totalPages = 500;
+
+    async function loadPeople() {
+      if (!grid) return;
+      grid.innerHTML = M.skeletonCards(10);
+      try {
+        const q = searchEl?.value.trim() || '';
+        const data =
+          q.length >= 2
+            ? await M.api('search/person', { query: q, page })
+            : await M.api(tab === 'popular' ? 'person/popular' : 'trending/person/week', { page });
+        let list = data.results || [];
+        if (deptEl?.value) list = list.filter((p) => p.known_for_department === deptEl.value);
+        totalPages = Math.min(data.total_pages || 1, 500);
+        if (countEl) countEl.textContent = `Showing ${list.length} people (page ${page} of ${totalPages})`;
+        grid.innerHTML = list.length
+          ? list
+              .map((p) => {
+                const kf = (p.known_for || []).map((x) => x.title || x.name).filter(Boolean).slice(0, 2).join(', ');
+                return `
+                  <a href="/person/${p.id}" class="person-card">
+                    <div class="poster-wrap">
+                      <img src="${M.esc(M.profile(p.profile_path, 'w300'))}" alt="${M.esc(p.name)}" width="300" height="450" loading="lazy" class="poster-img" />
+                      ${p.known_for_department ? `<span class="card-type">${M.esc(p.known_for_department)}</span>` : ''}
+                    </div>
+                    <div class="card-body">
+                      <h3 class="card-title">${M.esc(p.name)}</h3>
+                      <span class="card-sub">${M.esc(kf || p.known_for_department || 'Talent')}</span>
+                    </div>
+                  </a>`;
+              })
+              .join('')
+          : '<div class="status-box">No people matched your filter.</div>';
+        if (pageInfo) pageInfo.textContent = `Page ${page} of ${totalPages}`;
+        if (prevBtn) prevBtn.disabled = page <= 1;
+        if (nextBtn) nextBtn.disabled = page >= totalPages;
+      } catch {
+        grid.innerHTML = '<div class="status-box">Failed to load people.</div>';
+      }
+    }
+
+    pplSec.querySelectorAll('[data-people-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tab = btn.dataset.peopleTab;
+        page = 1;
+        pplSec.querySelectorAll('[data-people-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        loadPeople();
+      });
+    });
+
+    let pplTimer;
+    searchEl?.addEventListener('input', () => {
+      clearTimeout(pplTimer);
+      pplTimer = setTimeout(() => { page = 1; loadPeople(); }, 280);
+    });
+    deptEl?.addEventListener('change', () => { page = 1; loadPeople(); });
+    resetBtn?.addEventListener('click', () => {
+      if (searchEl) searchEl.value = '';
+      if (deptEl) deptEl.value = '';
+      page = 1;
+      loadPeople();
+    });
+    prevBtn?.addEventListener('click', () => { if (page > 1) { page--; loadPeople(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+    nextBtn?.addEventListener('click', () => { if (page < totalPages) { page++; loadPeople(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+  }
+
+  // 7. PROVIDERS DIRECTORY & TMDB LIVE METADATA: /providers
+  const provSec = document.querySelector('[data-page="providers"]');
+  if (provSec) {
+    const mGrid = document.getElementById('prov-grid-movie');
+    const tGrid = document.getElementById('prov-grid-tv');
+    const metaBox = document.getElementById('tmdb-meta-box');
+
+    provSec.querySelectorAll('[data-prov-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isTv = btn.dataset.provTab === 'tv';
+        provSec.querySelectorAll('[data-prov-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        if (mGrid) mGrid.hidden = isTv;
+        if (tGrid) tGrid.hidden = !isTv;
+      });
+    });
+
+    async function loadMeta(tab) {
+      if (!metaBox) return;
+      metaBox.innerHTML = '<div class="muted">Loading live TMDB metadata...</div>';
+      try {
+        if (tab === 'changes') {
+          const [mc, tc] = await Promise.all([M.api('movie/changes', { page: 1 }), M.api('tv/changes', { page: 1 })]);
+          const mIds = (mc.results || []).filter((x) => !x.adult).slice(0, 20);
+          const tIds = (tc.results || []).filter((x) => !x.adult).slice(0, 20);
+          metaBox.innerHTML = `
+            <div class="stat-label mb-16">Recently Updated Movies (24h · ${(mc.total_results || 0).toLocaleString()} total)</div>
+            <div class="chip-list mb-16">${mIds.map((x) => `<a href="/movie/${x.id}" class="chip">Movie #${x.id}</a>`).join('')}</div>
+            <div class="stat-label mb-16">Recently Updated TV Shows (24h · ${(tc.total_results || 0).toLocaleString()} total)</div>
+            <div class="chip-list">${tIds.map((x) => `<a href="/tv/${x.id}" class="chip">TV #${x.id}</a>`).join('')}</div>`;
+        } else if (tab === 'countries') {
+          const list = await M.api('configuration/countries');
+          metaBox.innerHTML = `<div class="chip-list">${(list || []).slice(0, 80).map((c) => `<span class="chip">${M.esc(c.iso_3166_1)} · ${M.esc(c.english_name)}</span>`).join('')}</div>`;
+        } else if (tab === 'languages') {
+          const list = await M.api('configuration/languages');
+          metaBox.innerHTML = `<div class="chip-list">${(list || []).slice(0, 80).map((l) => `<span class="chip">${M.esc(l.iso_639_1)} · ${M.esc(l.english_name)}</span>`).join('')}</div>`;
+        } else if (tab === 'jobs') {
+          const list = await M.api('configuration/jobs');
+          metaBox.innerHTML = `<div class="crew-dept-grid">${(list || [])
+            .map(
+              (d) => `
+            <div class="crew-dept-box">
+              <div class="stat-label mb-16">${M.esc(d.department)} (${(d.jobs || []).length})</div>
+              <div class="card-sub">${M.esc((d.jobs || []).slice(0, 8).join(', '))}</div>
+            </div>`
+            )
+            .join('')}</div>`;
+        }
+      } catch {
+        metaBox.innerHTML = '<div class="muted">Could not load metadata right now.</div>';
+      }
+    }
+
+    provSec.querySelectorAll('[data-meta-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        provSec.querySelectorAll('[data-meta-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        loadMeta(btn.dataset.metaTab);
+      });
+    });
+    loadMeta('changes');
   }
 })();

@@ -28,9 +28,22 @@ const years = Array.from({ length: 75 }, (_, i) => currentYear - i);
 ---
 
 <BaseLayout
-  title="Top Rated Movies & TV Shows of All Time — Ranked Leaderboard | Movie DB"
+  title="Top Rated Movies & TV Leaderboard | Movie DB"
   description="Ranked leaderboard of the highest-rated movies and TV shows by verified TMDB audience scores and vote counts."
   pageScript="/js/pages.js"
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Top Rated Movies of All Time',
+    url: 'https://movie.farkhanmaul.id/top-rated/',
+    numberOfItems: topMovies.length,
+    itemListElement: topMovies.slice(0, 10).map((m, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: mediaTitle(m),
+      url: `https://movie.farkhanmaul.id/movie/${m.id}`,
+    })),
+  }}
 >
   <section class="section" data-page="top-rated">
     <div class="container">

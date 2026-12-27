@@ -59,9 +59,18 @@ const archetypes = [
 ---
 
 <BaseLayout
-  title="Cinema Wrapped — Discover Your Movie Watcher Archetype | Movie DB"
-  description="Turn your watched movies & TV shows into a Spotify Wrapped-style Collectible Archetype Card (The Adventurer, The Visionary, Adrenaline Chaser & more). Free, zero login, AI auto-sort & 9:16 IG Story export."
+  title="Cinema Wrapped — Movie Watcher Archetype Card | Movie DB"
+  description="Turn watched movies & TV shows into a Collectible Archetype Card with free AI sorting and 9:16 IG Story export. Zero login."
   pageScript="/js/wrapped.js"
+  jsonLd={{
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Cinema Wrapped — Movie DB',
+    url: 'https://movie.farkhanmaul.id/wrapped/',
+    applicationCategory: 'EntertainmentApplication',
+    operatingSystem: 'Web',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  }}
 >
   <script is:inline id="farkhan-wrapped-data" type="application/json" set:html={JSON.stringify(defaultData)} />
 
@@ -348,7 +357,7 @@ const archetypes = [
           <button type="button" class="icon-btn" id="close-story-btn" aria-label="Close preview">✕</button>
         </div>
         <div class="story-modal-body">
-          <img id="story-preview-img" src="" alt="Cinema Wrapped IG Story Preview" class="story-preview-img" />
+          <img id="story-preview-img" src="" alt="Cinema Wrapped IG Story Preview" width="1080" height="1920" class="story-preview-img" />
           <p class="card-sub story-hint">Ready for Instagram Stories, WhatsApp Status, or X! On mobile you can also tap &amp; hold the image to save directly to Photos.</p>
           <div class="story-modal-actions">
             <a href="#" download="cinema-wrapped-story.png" class="btn btn-theme btn-lg" id="story-download-link">⬇️ Save PNG (1080×1920)</a>

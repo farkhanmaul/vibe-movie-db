@@ -677,12 +677,39 @@
       </section>`;
   }
 
+  async function hydrateSecondaryMedia(mediaType, id, d) {
+    const extraEl = document.getElementById('detail-extra');
+    const kwSlot = document.getElementById('detail-keywords-slot');
+    if (!extraEl) return;
+    try {
+      const extraAppend =
+        mediaType === 'tv'
+          ? 'keywords,reviews,images,alternative_titles,translations,lists,episode_groups,screened_theatrically,recommendations,similar'
+          : 'keywords,reviews,images,alternative_titles,translations,lists,recommendations,similar';
+      const ex = await M.api(`${mediaType}/${id}`, {
+        include_image_language: 'en,null',
+        append_to_response: extraAppend,
+      });
+      const merged = { ...d, ...ex };
+      if (kwSlot) kwSlot.innerHTML = renderKeywordsHtml(merged.keywords, mediaType === 'tv');
+      const title = mediaType === 'tv' ? d.name : d.title;
+      extraEl.innerHTML = `
+        ${renderGallerySection(merged.images)}
+        ${renderReviewsSection(merged.reviews, title)}
+        ${renderCuratedListsSection(merged.lists)}
+        ${renderDeepMetadataAccordion(merged, mediaType === 'tv')}
+        ${renderRelated(mediaType === 'tv' ? 'Recommended Series' : 'Recommended For You', merged.recommendations?.results, mediaType)}
+        ${renderRelated(mediaType === 'tv' ? 'Similar TV Shows' : 'Similar Movies', merged.similar?.results, mediaType)}
+      `;
+      bindInteractiveMediaSections();
+    } catch {}
+  }
+
   async function renderMovie(id, initialData) {
     const d =
       initialData ||
       (await M.api(`movie/${id}`, {
-        include_image_language: 'en,null',
-        append_to_response: 'credits,videos,similar,recommendations,watch/providers,release_dates,keywords,reviews,images,external_ids,alternative_titles,translations',
+        append_to_response: 'credits,videos,watch/providers,release_dates,external_ids',
       }));
 
     const trailer = pickTrailer(d.videos);
@@ -693,9 +720,9 @@
     root.innerHTML = `
       <div class="detail-reveal">
       <section class="detail-hero">
-        <img src="${M.esc(M.backdrop(d.backdrop_path, 'w1280'))}" alt="" width="1280" height="720" fetchpriority="high" class="hero-bg" />
+        <img src="${M.esc(M.backdrop(d.backdrop_path, 'w780'))}" alt="" width="780" height="439" fetchpriority="high" class="hero-bg" />
         <div class="container detail-grid">
-          <img src="${M.esc(M.poster(d.poster_path, 'w500'))}" alt="${M.esc(d.title)}" width="500" height="750" class="detail-poster" />
+          <img src="${M.esc(M.poster(d.poster_path, 'w342'))}" alt="${M.esc(d.title)}" width="342" height="513" fetchpriority="high" class="detail-poster" />
           <div>
             <h1 class="detail-title">${M.esc(d.title)}</h1>
             ${d.tagline ? `<p class="tagline">"${M.esc(d.tagline)}"</p>` : ''}
@@ -710,13 +737,13 @@
             </div>
             <div class="synopsis-head">
               <span class="stat-label">Synopsis</span>
-              ${d.overview ? `<button type="button" class="translate-btn" id="translate-synopsis-btn">🌐 Translate to ID</button>` : ''}
+              ${d.overview ? `<button type="button" class="translate-btn" id="translate-synopsis-btn">Translate to ID</button>` : ''}
             </div>
             <p class="overview" id="detail-overview">${M.esc(d.overview || 'No synopsis available.')}</p>
             <div class="btn-row">
               ${trailer ? `<button type="button" class="btn btn-primary" id="play-trailer-btn">▶ Watch Trailer</button>` : ''}
               <button type="button" class="btn btn-secondary" id="toggle-wrapped-btn">+ Add to Wrapped</button>
-              <button type="button" class="btn btn-secondary" id="toggle-watchlist-btn">🔖 Watchlist</button>
+              <button type="button" class="btn btn-secondary" id="toggle-watchlist-btn">+ Watchlist</button>
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
             </div>
             ${renderExternalLinks(d.external_ids, false)}
@@ -732,7 +759,7 @@
                   : ''
               }
             </div>
-            ${renderKeywordsHtml(d.keywords, false)}
+            <div id="detail-keywords-slot"></div>
           </div>
         </div>
       </section>
@@ -765,10 +792,6 @@
 
       ${renderCastSection(d.credits?.cast)}
       ${renderVideosSection(d.videos)}
-      ${renderGallerySection(d.images)}
-      ${renderReviewsSection(d.reviews, d.title)}
-      ${renderCuratedListsSection(d.lists)}
-      ${renderDeepMetadataAccordion(d, false)}
 
       ${
         (d.production_companies || []).length
@@ -785,8 +808,7 @@
           : ''
       }
 
-      ${renderRelated('Recommended For You', d.recommendations?.results, 'movie')}
-      ${renderRelated('Similar Movies', d.similar?.results, 'movie')}
+      <div id="detail-extra"></div>
       </div>
     `;
 
@@ -811,14 +833,14 @@
     bindSynopsisTranslate('movie', d.id, d.title, d.overview || '');
     bindInteractiveMediaSections();
     bindProviders(providers, 'movie');
+    hydrateSecondaryMedia('movie', id, d);
   }
 
   async function renderTV(id, initialData) {
     const d =
       initialData ||
       (await M.api(`tv/${id}`, {
-        include_image_language: 'en,null',
-        append_to_response: 'credits,aggregate_credits,videos,similar,recommendations,watch/providers,content_ratings,keywords,reviews,images,external_ids,alternative_titles,translations,episode_groups,lists,screened_theatrically',
+        append_to_response: 'credits,aggregate_credits,videos,watch/providers,content_ratings,external_ids',
       }));
 
     const trailer = pickTrailer(d.videos);
@@ -829,9 +851,9 @@
     root.innerHTML = `
       <div class="detail-reveal">
       <section class="detail-hero">
-        <img src="${M.esc(M.backdrop(d.backdrop_path, 'w1280'))}" alt="" width="1280" height="720" fetchpriority="high" class="hero-bg" />
+        <img src="${M.esc(M.backdrop(d.backdrop_path, 'w780'))}" alt="" width="780" height="439" fetchpriority="high" class="hero-bg" />
         <div class="container detail-grid">
-          <img src="${M.esc(M.poster(d.poster_path, 'w500'))}" alt="${M.esc(d.name)}" width="500" height="750" class="detail-poster" />
+          <img src="${M.esc(M.poster(d.poster_path, 'w342'))}" alt="${M.esc(d.name)}" width="342" height="513" fetchpriority="high" class="detail-poster" />
           <div>
             <h1 class="detail-title">${M.esc(d.name)}</h1>
             ${d.tagline ? `<p class="tagline">"${M.esc(d.tagline)}"</p>` : ''}
@@ -846,13 +868,13 @@
             </div>
             <div class="synopsis-head">
               <span class="stat-label">Synopsis</span>
-              ${d.overview ? `<button type="button" class="translate-btn" id="translate-synopsis-btn">🌐 Translate to ID</button>` : ''}
+              ${d.overview ? `<button type="button" class="translate-btn" id="translate-synopsis-btn">Translate to ID</button>` : ''}
             </div>
             <p class="overview" id="detail-overview">${M.esc(d.overview || 'No synopsis available.')}</p>
             <div class="btn-row">
               ${trailer ? `<button type="button" class="btn btn-primary" id="play-trailer-btn">▶ Watch Trailer</button>` : ''}
               <button type="button" class="btn btn-secondary" id="toggle-wrapped-btn">+ Add to Wrapped</button>
-              <button type="button" class="btn btn-secondary" id="toggle-watchlist-btn">🔖 Watchlist</button>
+              <button type="button" class="btn btn-secondary" id="toggle-watchlist-btn">+ Watchlist</button>
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
             </div>
             ${renderExternalLinks(d.external_ids, false)}
@@ -872,7 +894,7 @@
                   : ''
               }
             </div>
-            ${renderKeywordsHtml(d.keywords, true)}
+            <div id="detail-keywords-slot"></div>
           </div>
         </div>
       </section>
@@ -913,12 +935,7 @@
 
       ${renderCastSection(d.aggregate_credits?.cast?.length ? d.aggregate_credits.cast : d.credits?.cast, Boolean(d.aggregate_credits?.cast?.length))}
       ${renderVideosSection(d.videos)}
-      ${renderGallerySection(d.images)}
-      ${renderReviewsSection(d.reviews, d.name)}
-      ${renderCuratedListsSection(d.lists)}
-      ${renderDeepMetadataAccordion(d, true)}
-      ${renderRelated('Recommended Series', d.recommendations?.results, 'tv')}
-      ${renderRelated('Similar TV Shows', d.similar?.results, 'tv')}
+      <div id="detail-extra"></div>
       </div>
     `;
 
@@ -944,6 +961,7 @@
     bindSynopsisTranslate('tv', d.id, d.name, d.overview || '');
     bindInteractiveMediaSections();
     bindProviders(providers, 'tv');
+    hydrateSecondaryMedia('tv', id, d);
 
     root.querySelectorAll('details[data-season-num]').forEach((details) => {
       details.addEventListener('toggle', async () => {

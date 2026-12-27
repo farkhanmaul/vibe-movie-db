@@ -8,39 +8,46 @@ interface Props {
   ogImage?: string;
   noindex?: boolean;
   pageScript?: string;
+  jsonLd?: Record<string, unknown>;
 }
 
 const {
   title,
   description,
   canonical,
-  ogImage = 'https://movie.farkhanmaul.id/favicon.svg',
+  ogImage = 'https://movie.farkhanmaul.id/og-default.png',
   noindex = false,
   pageScript,
+  jsonLd,
 } = Astro.props;
 
 const pathname = Astro.url.pathname;
-const canonicalUrl = canonical || `https://movie.farkhanmaul.id${pathname === '/' ? '/' : pathname.replace(/\/$/, '')}`;
+const normalizedPath = pathname === '/' ? '/' : pathname.endsWith('/') ? pathname : `${pathname}/`;
+const canonicalUrl = canonical || `https://movie.farkhanmaul.id${normalizedPath}`;
 const assetVer = Date.now().toString(36);
 const versionedPageScript = pageScript
   ? `${pageScript}${pageScript.includes('?') ? '&' : '?'}v=${assetVer}`
   : undefined;
 
 const primaryNav = [
-  { href: '/movies', label: 'Movies' },
-  { href: '/tv', label: 'TV Shows' },
-  { href: '/top-rated', label: 'Top Rated' },
-  { href: '/wrapped', label: 'Wrapped' },
+  { href: '/movies/', label: 'Movies' },
+  { href: '/tv/', label: 'TV Shows' },
+  { href: '/top-rated/', label: 'Top Rated' },
+  { href: '/wrapped/', label: 'Wrapped' },
 ];
 
 const exploreNav = [
-  { href: '/genres', label: 'Genres', desc: 'Browse by movie & TV genre' },
-  { href: '/people', label: 'People', desc: 'Trending actors & directors' },
-  { href: '/providers', label: 'Streaming & Regions', desc: 'Watch platforms & certifications' },
-  { href: '/search', label: 'Advanced Search', desc: 'Titles, studios, keywords & IMDb ID' },
+  { href: '/genres/', label: 'Genres', desc: 'Browse by movie & TV genre' },
+  { href: '/people/', label: 'People', desc: 'Trending actors & directors' },
+  { href: '/providers/', label: 'Streaming & Regions', desc: 'Watch platforms & certifications' },
+  { href: '/search/', label: 'Advanced Search', desc: 'Titles, studios, keywords & IMDb ID' },
 ];
 
-const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+const isActive = (href: string) => {
+  const clean = href.replace(/\/$/, '');
+  const cur = pathname.replace(/\/$/, '');
+  return cur === clean || cur.startsWith(`${clean}/`);
+};
 const exploreActive = exploreNav.some((x) => isActive(x.href));
 ---
 
@@ -58,6 +65,8 @@ const exploreActive = exploreNav.some((x) => isActive(x.href));
     <meta name="theme-color" content="#080809" />
 
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
+    <link rel="preload" as="font" href="/fonts/plus-jakarta-400.woff2" type="font/woff2" crossorigin />
+    <link rel="preload" as="font" href="/fonts/plus-jakarta-800.woff2" type="font/woff2" crossorigin />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Movie DB" />
@@ -71,6 +80,7 @@ const exploreActive = exploreNav.some((x) => isActive(x.href));
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
+    {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <script is:inline src="/js/theme-init.js"></script>
   </head>
   <body>
@@ -79,7 +89,7 @@ const exploreActive = exploreNav.some((x) => isActive(x.href));
 
     <header class="site-header">
       <div class="container nav-bar">
-        <a href="/" class="brand" aria-label="Movie DB Home">
+        <a href="/" class="brand" aria-label="MOVIEDB Home">
           <svg width="28" height="28" viewBox="0 0 64 64" fill="none" class="brand-mark" aria-hidden="true">
             <rect width="64" height="64" rx="16" fill="#e11d48"></rect>
             <path d="M25 20.4c0-1.6 1.75-2.6 3.12-1.78l18.2 11.1c1.34.8 1.34 2.76 0 3.56l-18.2 11.1c-1.37.82-3.12-.18-3.12-1.78V20.4Z" fill="#ffffff"></path>
@@ -131,7 +141,7 @@ const exploreActive = exploreNav.some((x) => isActive(x.href));
             type="button"
             class="search-trigger"
             id="open-search-btn"
-            aria-label="Search movies, TV shows, people, or IMDb ID"
+            aria-label="Search movies, shows, IMDb ID"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
@@ -180,7 +190,7 @@ const exploreActive = exploreNav.some((x) => isActive(x.href));
     <footer class="site-footer">
       <div class="container">
         <div class="footer-top">
-          <a href="/" class="brand">
+          <a href="/" class="brand" aria-label="MOVIEDB Home">
             <svg width="24" height="24" viewBox="0 0 64 64" fill="none" class="brand-mark" aria-hidden="true">
               <rect width="64" height="64" rx="16" fill="#e11d48"></rect>
               <path d="M25 20.4c0-1.6 1.75-2.6 3.12-1.78l18.2 11.1c1.34.8 1.34 2.76 0 3.56l-18.2 11.1c-1.37.82-3.12-.18-3.12-1.78V20.4Z" fill="#ffffff"></path>
@@ -193,31 +203,31 @@ const exploreActive = exploreNav.some((x) => isActive(x.href));
         <div class="footer-cols">
           <div class="footer-col">
             <h3 class="footer-col-title">Discover</h3>
-            <a href="/movies">Popular Movies</a>
-            <a href="/movies?tab=now_playing">Now Playing</a>
-            <a href="/movies?tab=upcoming">Coming Soon</a>
-            <a href="/tv">TV Series</a>
+            <a href="/movies/">Popular Movies</a>
+            <a href="/movies/?tab=now_playing">Now Playing</a>
+            <a href="/movies/?tab=upcoming">Coming Soon</a>
+            <a href="/tv/">TV Series</a>
           </div>
           <div class="footer-col">
             <h3 class="footer-col-title">Browse</h3>
-            <a href="/top-rated">Top Rated Leaderboard</a>
-            <a href="/genres">All Genres</a>
-            <a href="/people">Actors &amp; Directors</a>
-            <a href="/providers">Streaming Platforms</a>
+            <a href="/top-rated/">Top Rated Leaderboard</a>
+            <a href="/genres/">All Genres</a>
+            <a href="/people/">Actors &amp; Directors</a>
+            <a href="/providers/">Streaming Platforms</a>
           </div>
           <div class="footer-col">
             <h3 class="footer-col-title">Personal</h3>
-            <a href="/wrapped">Cinema Wrapped</a>
-            <a href="/search">Advanced Search</a>
-            <a href="/providers">Age Certifications</a>
-            <a href="/search?q=tt1160419">IMDb ID Lookup</a>
+            <a href="/wrapped/">Cinema Wrapped</a>
+            <a href="/search/">Advanced Search</a>
+            <a href="/providers/">Age Certifications</a>
+            <a href="/search/?q=tt1160419">IMDb ID Lookup</a>
           </div>
           <div class="footer-col">
             <h3 class="footer-col-title">Ecosystem</h3>
-            <a href="https://farkhanmaul.id" rel="noopener noreferrer">Farkhan Maulana</a>
-            <a href="https://uratnadi.id" rel="noopener noreferrer">UratNadi</a>
-            <a href="https://pantauweb.farkhanmaul.id" rel="noopener noreferrer">PantauWeb</a>
-            <a href="https://status.farkhanmaul.id" rel="noopener noreferrer">System Status</a>
+            <a href="https://farkhanmaul.id/" rel="noopener noreferrer">Farkhan Maulana</a>
+            <a href="https://uratnadi.id/" rel="noopener noreferrer">UratNadi</a>
+            <a href="https://pantauweb.farkhanmaul.id/" rel="noopener noreferrer">PantauWeb</a>
+            <a href="https://status.farkhanmaul.id/" rel="noopener noreferrer">System Status</a>
           </div>
         </div>
 

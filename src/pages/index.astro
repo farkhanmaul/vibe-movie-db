@@ -40,21 +40,41 @@ const nowPlayingList = (nowPlaying?.results || []).slice(0, 12);
 const upcomingList = (upcoming?.results || []).slice(0, 6);
 const topRatedList = (topRated?.results || []).slice(0, 12);
 const genres = genresRes?.genres || [];
+
+const homeJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'Movie DB',
+  url: 'https://movie.farkhanmaul.id/',
+  description: 'Ad-free movie & TV discovery, verified top-rated rankings, Indonesia streaming filters, and Cinema Wrapped.',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: 'https://movie.farkhanmaul.id/search/?q={search_term_string}',
+    'query-input': 'required name=search_term_string',
+  },
+};
 ---
 
 <BaseLayout
-  title="Movie DB — Fast, Ad-Free Movie & TV Discovery | farkhanmaul.id"
-  description="Explore trending movies, TV shows, top-rated classics, trailers, cast credits, Cinema Wrapped, and streaming availability across Indonesia and global regions."
+  title="Movie DB — Fast, Ad-Free Movie & TV Discovery"
+  description="Explore trending movies, TV shows, top-rated classics, trailers, Indonesia streaming providers, and Spotify-style Cinema Wrapped."
   pageScript="/js/pages.js"
+  jsonLd={homeJsonLd}
 >
   {
     hero && (
       <section class="hero">
         <img
-          src={backdropUrl(hero.backdrop_path || hero.poster_path, 'w1280')}
+          src={backdropUrl(hero.backdrop_path || hero.poster_path, 'w780')}
+          srcset={
+            hero.backdrop_path
+              ? `${backdropUrl(hero.backdrop_path, 'w780')} 780w, ${backdropUrl(hero.backdrop_path, 'w1280')} 1280w`
+              : undefined
+          }
+          sizes="100vw"
           alt=""
-          width="1280"
-          height="720"
+          width="780"
+          height="439"
           fetchpriority="high"
           decoding="async"
           class="hero-bg"
@@ -91,10 +111,16 @@ const genres = genresRes?.genres || [];
 
           <a href={mediaHref(hero)} class="hero-poster-link" aria-label={`Open ${mediaTitle(hero)}`}>
             <img
-              src={posterUrl(hero.poster_path, 'w500')}
+              src={posterUrl(hero.poster_path, 'w342')}
+              srcset={
+                hero.poster_path
+                  ? `${posterUrl(hero.poster_path, 'w185')} 185w, ${posterUrl(hero.poster_path, 'w342')} 342w`
+                  : undefined
+              }
+              sizes="(max-width: 920px) 165px, 220px"
               alt={mediaTitle(hero)}
-              width="342"
-              height="513"
+              width="220"
+              height="330"
               fetchpriority="high"
               decoding="async"
               class="hero-poster"
@@ -115,13 +141,13 @@ const genres = genresRes?.genres || [];
             <strong>The Adventurer</strong>, <strong>The Visionary</strong>, or <strong>Adrenaline Chaser</strong>? Paste 3–10 favorite titles — AI sorts your list and crafts a shareable 9:16 IG Story card with zero login.
           </p>
           <div class="btn-row mt-16">
-            <a href="/wrapped" class="btn btn-primary">Discover Your Archetype →</a>
+            <a href="/wrapped/" class="btn btn-primary">Discover Your Archetype →</a>
           </div>
         </div>
         <div class="teaser-cards" aria-hidden="true">
-          <img src="/images/archetypes/petualang.webp" alt="" width="78" height="104" loading="lazy" class="teaser-art" />
-          <img src="/images/archetypes/visioner.webp" alt="" width="78" height="104" loading="lazy" class="teaser-art" />
-          <img src="/images/archetypes/adrenalin.webp" alt="" width="78" height="104" loading="lazy" class="teaser-art" />
+          <img src="/images/archetypes/petualang-sm.webp" alt="" width="78" height="104" loading="lazy" decoding="async" class="teaser-art" />
+          <img src="/images/archetypes/visioner-sm.webp" alt="" width="78" height="104" loading="lazy" decoding="async" class="teaser-art" />
+          <img src="/images/archetypes/adrenalin-sm.webp" alt="" width="78" height="104" loading="lazy" decoding="async" class="teaser-art" />
         </div>
       </div>
     </div>
@@ -148,7 +174,7 @@ const genres = genresRes?.genres || [];
         <div class="container">
           <div class="section-head">
             <h2 class="section-title">Browse by Genre</h2>
-            <a href="/genres" class="section-link">All Genres →</a>
+            <a href="/genres/" class="section-link">All Genres →</a>
           </div>
           <div class="chip-list">
             {genres.map((g) => (
@@ -171,7 +197,7 @@ const genres = genresRes?.genres || [];
                 <button type="button" class="rail-btn" data-rail-prev="rail-now" aria-label="Scroll left">‹</button>
                 <button type="button" class="rail-btn" data-rail-next="rail-now" aria-label="Scroll right">›</button>
               </div>
-              <a href="/movies?tab=now_playing" class="section-link">See All →</a>
+              <a href="/movies/?tab=now_playing" class="section-link">See All →</a>
             </div>
           </div>
           <div class="media-rail" id="rail-now">
@@ -193,7 +219,7 @@ const genres = genresRes?.genres || [];
                 <button type="button" class="rail-btn" data-rail-prev="rail-up" aria-label="Scroll left">‹</button>
                 <button type="button" class="rail-btn" data-rail-next="rail-up" aria-label="Scroll right">›</button>
               </div>
-              <a href="/movies?tab=upcoming" class="section-link">See All →</a>
+              <a href="/movies/?tab=upcoming" class="section-link">See All →</a>
             </div>
           </div>
           <div class="media-rail" id="rail-up">
@@ -215,7 +241,7 @@ const genres = genresRes?.genres || [];
                 <button type="button" class="rail-btn" data-rail-prev="rail-top" aria-label="Scroll left">‹</button>
                 <button type="button" class="rail-btn" data-rail-next="rail-top" aria-label="Scroll right">›</button>
               </div>
-              <a href="/top-rated" class="section-link">Full Ranked List →</a>
+              <a href="/top-rated/" class="section-link">Full Ranked List →</a>
             </div>
           </div>
           <div class="media-rail" id="rail-top">

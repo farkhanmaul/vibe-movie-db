@@ -15,6 +15,10 @@ const year = mediaYear(item);
 const href = mediaHref(item, mtype);
 const score = typeof item.vote_average === 'number' && item.vote_average > 0 ? item.vote_average.toFixed(1) : 'NR';
 const badgeLabel = mtype === 'tv' ? 'TV' : 'Movie';
+const hasPoster = Boolean(item.poster_path);
+const posterSrcSet = hasPoster
+  ? `${posterUrl(item.poster_path, 'w185')} 185w, ${posterUrl(item.poster_path, 'w342')} 342w`
+  : undefined;
 const quickPayload = JSON.stringify({
   id: item.id,
   media_type: mtype,
@@ -30,10 +34,12 @@ const quickPayload = JSON.stringify({
   <a href={href} class="card-link">
     <div class="poster-wrap">
       <img
-        src={posterUrl(item.poster_path, 'w342')}
+        src={posterUrl(item.poster_path, 'w185')}
+        srcset={posterSrcSet}
+        sizes="(max-width: 740px) 160px, 200px"
         alt={title}
-        width="342"
-        height="513"
+        width="185"
+        height="278"
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         class="poster-img"

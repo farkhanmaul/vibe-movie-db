@@ -385,16 +385,37 @@
     }
   }
 
-  function loadImage(src) {
+  async function loadArtDrawable(src) {
+    try {
+      const resp = await fetch(src, { cache: 'force-cache' });
+      if (resp.ok && typeof createImageBitmap === 'function') {
+        return await createImageBitmap(await resp.blob());
+      }
+    } catch {}
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
+      img.onerror = () => {
+        const domImg = document.getElementById('w-art-img');
+        resolve(domImg && domImg.complete && domImg.naturalWidth ? domImg : null);
+      };
       img.src = src;
     });
   }
 
-  // Generate Illustrated 1080x1920 Vertical IG Story PNG Card (includes bespoke Archetype Artwork!)
+  async function ensureStoryFonts() {
+    if (!document.fonts) return;
+    try {
+      await Promise.all([
+        document.fonts.load('400 116px "Bebas Neue"'),
+        document.fonts.load('600 28px "Plus Jakarta Sans"'),
+        document.fonts.load('800 36px "Plus Jakarta Sans"'),
+      ]);
+      await document.fonts.ready;
+    } catch {}
+  }
+
+  // Generate Poster-Grade 1080x1920 Vertical IG Story PNG with Bespoke Archetype Art & Editorial Fonts
   async function downloadStoryPng() {
     const st = currentState();
     const s = computeStats(st.items || []);
@@ -403,170 +424,279 @@
       return;
     }
 
-    const arch = s.archetype;
-    const [bg1, bg2, acc1, acc2] = arch.palette;
-    const art = await loadImage(arch.img);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 1080;
-    canvas.height = 1920;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    // Rich themed background
-    const bg = ctx.createLinearGradient(0, 0, 1080, 1920);
-    bg.addColorStop(0, bg1);
-    bg.addColorStop(0.52, bg2);
-    bg.addColorStop(1, '#080b12');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 1080, 1920);
-
-    // Top-right accent aura
-    const glow = ctx.createRadialGradient(900, 260, 40, 900, 260, 620);
-    glow.addColorStop(0, `${acc1}55`);
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, 1080, 1100);
-
-    // Top Artwork Hero Frame (Rounded Collectible Poster)
-    const artX = 72;
-    const artY = 86;
-    const artW = 936;
-    const artH = 760;
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(artX, artY, artW, artH, 36);
-    ctx.clip();
-    if (art) {
-      const scale = Math.max(artW / art.width, artH / art.height);
-      const dw = art.width * scale;
-      const dh = art.height * scale;
-      ctx.drawImage(art, artX + (artW - dw) / 2, artY + (artH - dh) * 0.22, dw, dh);
-    } else {
-      ctx.fillStyle = bg2;
-      ctx.fillRect(artX, artY, artW, artH);
+    const dlBtn = document.getElementById('download-story-btn');
+    if (dlBtn) {
+      dlBtn.disabled = true;
+      dlBtn.textContent = '⏳ Merender Kartu 9:16...';
     }
-    // Bottom cinematic fade on artwork
-    const scrim = ctx.createLinearGradient(0, artY + 340, 0, artY + artH);
-    scrim.addColorStop(0, 'rgba(8,11,18,0)');
-    scrim.addColorStop(0.65, 'rgba(8,11,18,0.72)');
-    scrim.addColorStop(1, 'rgba(8,11,18,0.96)');
-    ctx.fillStyle = scrim;
-    ctx.fillRect(artX, artY, artW, artH);
-    ctx.restore();
 
-    // Glowing border around artwork
-    ctx.strokeStyle = `${acc1}88`;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(artX, artY, artW, artH, 36);
-    ctx.stroke();
+    try {
+      const arch = previewArchKey ? ARCHETYPES[previewArchKey] : s.archetype;
+      const [bg1, bg2, acc1, acc2] = arch.palette;
+      const [art] = await Promise.all([loadArtDrawable(arch.img), ensureStoryFonts()]);
 
-    // Top-left pill on artwork
-    ctx.fillStyle = 'rgba(8,11,18,0.76)';
-    ctx.beginPath();
-    ctx.roundRect(108, 122, 470, 52, 26);
-    ctx.fill();
-    ctx.fillStyle = acc1;
-    ctx.font = '800 23px system-ui, sans-serif';
-    ctx.fillText(`CINEMA WRAPPED · ${(st.period || 'ALL-TIME').toUpperCase()}`, 134, 156);
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-    // Owner + Big Archetype Title inside bottom of artwork frame
-    ctx.fillStyle = '#d1d5db';
-    ctx.font = '700 30px system-ui, sans-serif';
-    ctx.fillText(`${st.owner || 'Movie Lover'} · ${arch.code}`, 112, 692, 850);
+      const DISPLAY = '"Bebas Neue", "Impact", sans-serif';
+      const SANS = '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 68px system-ui, sans-serif';
-    ctx.fillText(arch.name, 112, 772, 850);
+      // 1. Rich Atmospheric Theme Background
+      const bg = ctx.createLinearGradient(0, 0, 1080, 1920);
+      bg.addColorStop(0, bg1);
+      bg.addColorStop(0.55, bg2);
+      bg.addColorStop(1, '#070a11');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1080, 1920);
 
-    ctx.fillStyle = acc2;
-    ctx.font = '700 28px system-ui, sans-serif';
-    ctx.fillText(arch.traits.join('  ·  '), 112, 818, 850);
+      const glowTop = ctx.createRadialGradient(880, 220, 40, 880, 220, 680);
+      glowTop.addColorStop(0, `${acc1}55`);
+      glowTop.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glowTop;
+      ctx.fillRect(0, 0, 1080, 1200);
 
-    // 4 Stat boxes
-    const kpis = [
-      ['TOTAL TONTONAN', `${s.count} Judul`],
-      ['JAM TAYANG', `${s.hours} Jam`],
-      ['RATA-RATA TMDB', `★ ${s.avgRating}`],
-      ['ERA FAVORIT', `${s.avgYear} (${s.topDecade})`],
-    ];
-    kpis.forEach(([lbl, val], i) => {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      const x = 72 + col * 484;
-      const y = 890 + row * 164;
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      const glowBot = ctx.createRadialGradient(180, 1650, 30, 180, 1650, 560);
+      glowBot.addColorStop(0, `${acc2}33`);
+      glowBot.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glowBot;
+      ctx.fillRect(0, 1000, 1080, 920);
+
+      // 2. Hero Collectible Archetype Poster Frame (Top 51% of Story!)
+      const artX = 64;
+      const artY = 74;
+      const artW = 952;
+      const artH = 920;
+      ctx.save();
       ctx.beginPath();
-      ctx.roundRect(x, y, 452, 140, 22);
+      ctx.roundRect(artX, artY, artW, artH, 40);
+      ctx.clip();
+      if (art) {
+        const aw = art.width || art.naturalWidth || 600;
+        const ah = art.height || art.naturalHeight || 800;
+        const scale = Math.max(artW / aw, artH / ah);
+        const dw = aw * scale;
+        const dh = ah * scale;
+        ctx.drawImage(art, artX + (artW - dw) / 2, artY + (artH - dh) * 0.2, dw, dh);
+      } else {
+        ctx.fillStyle = bg2;
+        ctx.fillRect(artX, artY, artW, artH);
+      }
+
+      // Top subtle vignette for header badges
+      const topFade = ctx.createLinearGradient(0, artY, 0, artY + 180);
+      topFade.addColorStop(0, 'rgba(7,10,17,0.72)');
+      topFade.addColorStop(1, 'rgba(7,10,17,0)');
+      ctx.fillStyle = topFade;
+      ctx.fillRect(artX, artY, artW, 180);
+
+      // Bottom dramatic scrim for poster title & traits
+      const botFade = ctx.createLinearGradient(0, artY + 460, 0, artY + artH);
+      botFade.addColorStop(0, 'rgba(7,10,17,0)');
+      botFade.addColorStop(0.52, 'rgba(7,10,17,0.74)');
+      botFade.addColorStop(1, 'rgba(7,10,17,0.97)');
+      ctx.fillStyle = botFade;
+      ctx.fillRect(artX, artY + 460, artW, artH - 460);
+      ctx.restore();
+
+      // Metallic Accent Poster Border
+      const borderGrad = ctx.createLinearGradient(artX, artY, artX + artW, artY + artH);
+      borderGrad.addColorStop(0, acc1);
+      borderGrad.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+      borderGrad.addColorStop(1, acc2);
+      ctx.strokeStyle = borderGrad;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(artX, artY, artW, artH, 40);
+      ctx.stroke();
+
+      // Top-left Period Badge
+      const periodText = `CINEMA WRAPPED · ${(st.period || 'ALL-TIME').toUpperCase()}`;
+      ctx.font = `800 22px ${SANS}`;
+      const periodW = Math.min(540, ctx.measureText(periodText).width + 48);
+      ctx.fillStyle = 'rgba(7,10,17,0.78)';
+      ctx.beginPath();
+      ctx.roundRect(artX + 32, artY + 32, periodW, 50, 25);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = `${acc1}99`;
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = '#9ca3af';
-      ctx.font = '700 21px system-ui, sans-serif';
-      ctx.fillText(lbl, x + 28, y + 48);
-      ctx.fillStyle = i === 2 ? '#fbbf24' : '#ffffff';
-      ctx.font = '800 44px system-ui, sans-serif';
-      ctx.fillText(val, x + 28, y + 108);
-    });
-
-    // Genre DNA Bars (Top 3)
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 30px system-ui, sans-serif';
-    ctx.fillText('DNA GENRE FAVORIT', 72, 1272);
-    const barGrad = ctx.createLinearGradient(72, 0, 1008, 0);
-    barGrad.addColorStop(0, acc1);
-    barGrad.addColorStop(1, acc2);
-
-    s.topGenres.slice(0, 3).forEach((g, i) => {
-      const y = 1308 + i * 82;
-      ctx.fillStyle = '#f3f4f6';
-      ctx.font = '600 26px system-ui, sans-serif';
-      ctx.fillText(g.name, 72, y + 24);
       ctx.fillStyle = acc1;
-      ctx.textAlign = 'right';
-      ctx.font = '800 26px system-ui, sans-serif';
-      ctx.fillText(`${g.pct}%`, 1008, y + 24);
-      ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(255,255,255,0.1)';
-      ctx.beginPath();
-      ctx.roundRect(72, y + 38, 936, 20, 10);
-      ctx.fill();
-      ctx.fillStyle = barGrad;
-      ctx.beginPath();
-      ctx.roundRect(72, y + 38, Math.max(54, Math.round((936 * g.pct) / 100)), 20, 10);
-      ctx.fill();
-    });
+      ctx.fillText(periodText, artX + 56, artY + 65, periodW - 40);
 
-    // Top 4 Highlights
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '800 30px system-ui, sans-serif';
-    ctx.fillText('TOP HIGHLIGHTS', 72, 1605);
-    st.items.slice(0, 4).forEach((item, i) => {
-      const y = 1656 + i * 48;
+      // Top-right Archetype Code Badge
+      ctx.font = `800 22px ${SANS}`;
+      const codeW = ctx.measureText(arch.code).width + 40;
       ctx.fillStyle = acc1;
-      ctx.font = '800 25px system-ui, sans-serif';
-      ctx.fillText(`0${i + 1}`, 72, y);
+      ctx.beginPath();
+      ctx.roundRect(artX + artW - codeW - 32, artY + 32, codeW, 50, 25);
+      ctx.fill();
+      ctx.fillStyle = '#070a11';
+      ctx.fillText(arch.code, artX + artW - codeW - 12, artY + 65);
+
+      // Owner Name & Subtitle inside lower poster
       ctx.fillStyle = '#e5e7eb';
-      ctx.font = '600 26px system-ui, sans-serif';
-      ctx.fillText(`${item.title} (${item.year}) · ★${item.rating}`.slice(0, 44), 126, y);
-    });
+      ctx.font = `800 26px ${SANS}`;
+      ctx.fillText(`${(st.owner || 'MOVIE LOVER').toUpperCase()}  ·  ${arch.subtitle.toUpperCase()}`, artX + 40, artY + 716, artW - 80);
 
-    // Footer CTA Watermark
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.beginPath();
-    ctx.roundRect(72, 1812, 936, 62, 18);
-    ctx.fill();
-    ctx.fillStyle = '#f3f4f6';
-    ctx.font = '700 25px system-ui, sans-serif';
-    ctx.fillText('🎬 Cek tipemu gratis tanpa login → movie.farkhanmaul.id/wrapped', 112, 1852);
+      // Giant Cinema Poster Display Title (Bebas Neue!)
+      ctx.save();
+      ctx.font = `400 116px ${DISPLAY}`;
+      ctx.shadowColor = `${acc1}88`;
+      ctx.shadowBlur = 28;
+      const titleGrad = ctx.createLinearGradient(artX + 40, artY + 730, artX + 760, artY + 840);
+      titleGrad.addColorStop(0, '#ffffff');
+      titleGrad.addColorStop(0.65, '#ffffff');
+      titleGrad.addColorStop(1, acc1);
+      ctx.fillStyle = titleGrad;
+      ctx.fillText(arch.name, artX + 38, artY + 826, artW - 76);
+      ctx.restore();
 
-    const a = document.createElement('a');
-    a.href = canvas.toDataURL('image/png');
-    a.download = `cinema-wrapped-${arch.key}-${(st.owner || 'me').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
-    a.click();
+      // 3 Glowing Trait Pill Capsules inside bottom of poster
+      let pillX = artX + 40;
+      const pillY = artY + 848;
+      ctx.font = `600 23px ${SANS}`;
+      for (const trait of arch.traits.slice(0, 3)) {
+        const tw = ctx.measureText(trait).width + 36;
+        if (pillX + tw > artX + artW - 24) break;
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, tw, 44, 22);
+        ctx.fill();
+        ctx.strokeStyle = `${acc1}66`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#f9fafb';
+        ctx.fillText(trait, pillX + 18, pillY + 30);
+        pillX += tw + 12;
+      }
+
+      // 3. 4 Symmetrical Glass KPI Cards (2x2)
+      const kpis = [
+        ['TOTAL TONTONAN', `${s.count} JUDUL`],
+        ['ESTIMASI DURASI', `${s.hours} JAM`],
+        ['RATA-RATA TMDB', `★ ${s.avgRating}`],
+        ['ERA FAVORIT', `${s.avgYear} · ${s.topDecade.toUpperCase()}`],
+      ];
+      kpis.forEach(([lbl, val], i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = 64 + col * 488;
+        const y = 1030 + row * 144;
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.beginPath();
+        ctx.roundRect(x, y, 464, 124, 24);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = `800 19px ${SANS}`;
+        ctx.fillText(lbl, x + 28, y + 42);
+        ctx.fillStyle = i === 2 ? '#fbbf24' : '#ffffff';
+        ctx.font = `400 56px ${DISPLAY}`;
+        ctx.fillText(val, x + 28, y + 104, 410);
+      });
+
+      // 4. DNA Genre Favorit (Top 3 Gradient Bars)
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `400 40px ${DISPLAY}`;
+      ctx.fillText('DNA GENRE FAVORIT', 64, 1368);
+
+      const barGrad = ctx.createLinearGradient(64, 0, 1016, 0);
+      barGrad.addColorStop(0, acc1);
+      barGrad.addColorStop(1, acc2);
+
+      s.topGenres.slice(0, 3).forEach((g, i) => {
+        const y = 1396 + i * 74;
+        ctx.fillStyle = '#f3f4f6';
+        ctx.font = `600 24px ${SANS}`;
+        ctx.fillText(g.name, 64, y + 22);
+        ctx.fillStyle = acc1;
+        ctx.textAlign = 'right';
+        ctx.font = `800 24px ${SANS}`;
+        ctx.fillText(`${g.pct}%`, 1016, y + 22);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.beginPath();
+        ctx.roundRect(64, y + 34, 952, 18, 9);
+        ctx.fill();
+        ctx.fillStyle = barGrad;
+        ctx.beginPath();
+        ctx.roundRect(64, y + 34, Math.max(54, Math.round((952 * g.pct) / 100)), 18, 9);
+        ctx.fill();
+      });
+
+      // 5. Top 3 Highlight Titles
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `400 40px ${DISPLAY}`;
+      ctx.fillText('TOP HIGHLIGHTS', 64, 1666);
+
+      st.items.slice(0, 3).forEach((item, i) => {
+        const y = 1712 + i * 42;
+        ctx.fillStyle = acc1;
+        ctx.font = `400 32px ${DISPLAY}`;
+        ctx.fillText(`0${i + 1}`, 64, y);
+        ctx.fillStyle = '#e5e7eb';
+        ctx.font = `600 24px ${SANS}`;
+        ctx.fillText(`${item.title} (${item.year}) · ★${item.rating}`, 114, y - 2, 896);
+      });
+
+      // 6. Footer CTA Banner
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      ctx.roundRect(64, 1824, 952, 60, 20);
+      ctx.fill();
+      ctx.strokeStyle = `${acc1}55`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#f9fafb';
+      ctx.font = `800 23px ${SANS}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('🎬 Cek tipemu gratis tanpa login  →  movie.farkhanmaul.id/wrapped', 540, 1862);
+      ctx.textAlign = 'left';
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const fileName = `cinema-wrapped-${arch.key}-${(st.owner || 'me').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+
+      // Show instant Preview Modal (ideal for mobile Safari/Chrome + desktop!)
+      const modal = document.getElementById('story-modal');
+      const prevImg = document.getElementById('story-preview-img');
+      const dlLink = document.getElementById('story-download-link');
+      if (prevImg) prevImg.src = dataUrl;
+      if (dlLink) {
+        dlLink.href = dataUrl;
+        dlLink.download = fileName;
+      }
+      if (modal) {
+        modal.hidden = false;
+      } else {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = fileName;
+        a.click();
+      }
+    } finally {
+      if (dlBtn) {
+        dlBtn.disabled = false;
+        dlBtn.textContent = '📸 Unduh Kartu IG Story (9:16)';
+      }
+    }
   }
+
+  // Story Preview Modal close handlers
+  const storyModal = document.getElementById('story-modal');
+  document.getElementById('close-story-btn')?.addEventListener('click', () => {
+    if (storyModal) storyModal.hidden = true;
+  });
+  storyModal?.addEventListener('click', (e) => {
+    if (e.target === storyModal) storyModal.hidden = true;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && storyModal && !storyModal.hidden) storyModal.hidden = true;
+  });
 
   // Tabs & Controls
   const tabF = document.getElementById('tab-farkhan');

@@ -21,6 +21,10 @@ const {
 
 const pathname = Astro.url.pathname;
 const canonicalUrl = canonical || `https://movie.farkhanmaul.id${pathname === '/' ? '/' : pathname.replace(/\/$/, '')}`;
+const assetVer = Date.now().toString(36);
+const versionedPageScript = pageScript
+  ? `${pageScript}${pageScript.includes('?') ? '&' : '?'}v=${assetVer}`
+  : undefined;
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -186,7 +190,7 @@ const isActive = (href: string) => {
       </div>
     </div>
 
-    <script is:inline src="/js/app.js" defer></script>
-    {pageScript && <script is:inline src={pageScript} defer></script>}
+    <script is:inline src={`/js/app.js?v=${assetVer}`} defer></script>
+    {versionedPageScript && <script is:inline src={versionedPageScript} defer></script>}
   </body>
 </html>

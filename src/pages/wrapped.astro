@@ -316,5 +316,22 @@ const archetypes = [
         <div class="media-grid wrapped-media-grid" id="w-media-grid"></div>
       </section>
     </div>
+
+    <!-- IG Story 9:16 Preview & Download Modal -->
+    <div class="modal-backdrop" id="story-modal" hidden role="dialog" aria-modal="true" aria-label="Preview Kartu IG Story 9:16">
+      <div class="modal-panel story-modal-panel">
+        <div class="modal-head">
+          <strong class="flex-1">📸 Kartu IG Story (1080×1920)</strong>
+          <button type="button" class="icon-btn" id="close-story-btn" aria-label="Tutup preview">✕</button>
+        </div>
+        <div class="story-modal-body">
+          <img id="story-preview-img" src="" alt="Preview Kartu IG Story Cinema Wrapped" class="story-preview-img" />
+          <p class="card-sub story-hint">Siap post ke Instagram Story, WhatsApp Status, atau X! Di HP juga bisa tekan-tahan gambar untuk simpan langsung ke galeri.</p>
+          <div class="story-modal-actions">
+            <a href="#" download="cinema-wrapped-story.png" class="btn btn-theme btn-lg" id="story-download-link">⬇️ Simpan PNG (1080×1920)</a>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 </BaseLayout>

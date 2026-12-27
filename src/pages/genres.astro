@@ -14,35 +14,37 @@ const [movieGenresRes, tvGenresRes] = await Promise.all([
 const movieGenres = movieGenresRes?.genres || [];
 const tvGenres = tvGenresRes?.genres || [];
 
-const icons: Record<string, string> = {
-  Action: '💥',
-  'Action & Adventure': '⚔️',
-  Adventure: '🧭',
-  Animation: '🎨',
-  Comedy: '😄',
-  Crime: '🕵️',
-  Documentary: '🎥',
-  Drama: '🎭',
-  Family: '👨‍👩‍👧',
-  Fantasy: '🐉',
-  History: '📜',
-  Horror: '👻',
-  Kids: '🎈',
-  Music: '🎵',
-  Mystery: '🔍',
-  News: '🗞️',
-  Reality: '📺',
-  Romance: '💘',
-  'Science Fiction': '🚀',
-  'Sci-Fi & Fantasy': '🌌',
-  Soap: '🫧',
-  Talk: '🎙️',
-  Thriller: '⚡',
-  'TV Movie': '📽️',
-  War: '🪖',
-  'War & Politics': '🏛️',
-  Western: '🤠',
+const iconPaths: Record<string, string> = {
+  Action: 'M13 2L3 14h9l-1 8 10-12h-9l1-8z',
+  'Action & Adventure': 'M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2',
+  Adventure: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.24 5.76l-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z',
+  Animation: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+  Comedy: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-4 12a4.5 4.5 0 0 0 8 0M9 9h.01M15 9h.01',
+  Crime: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+  Documentary: 'M23 7l-7 5 7 5V7zM1 5h15v14H1z',
+  Drama: 'M4 4h16v12H5.17L4 17.17V4zm4 4h8M8 12h5',
+  Family: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm14 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  Fantasy: 'M12 3l1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3z',
+  History: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',
+  Horror: 'M12 2a7 7 0 0 0-7 7v11l3-2 2 2 2-2 2 2 2-2 3 2V9a7 7 0 0 0-7-7zm-2 8h.01M14 10h.01',
+  Kids: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-3 8h.01M15 8h.01M8 14s1.5 2 4 2 4-2 4-2',
+  Music: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  Mystery: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm10 2l-4.35-4.35',
+  News: 'M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9h4M10 7h8M10 11h8M10 15h4',
+  Reality: 'M2 7h20v13H2V7zm5-4l5 4 5-4',
+  Romance: 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z',
+  'Science Fiction': 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
+  'Sci-Fi & Fantasy': 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
+  Soap: 'M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z',
+  Talk: 'M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8',
+  Thriller: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zm11 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  'TV Movie': 'M2 7h20v13H2V7zm5-4l5 4 5-4',
+  War: 'M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z',
+  'War & Politics': 'M3 21h18M4 18h16M6 18V9m4 9V9m4 9V9m4 9V9M2 9l10-6 10 6',
+  Western: 'M12 2l2.4 7.4h7.6l-6 4.6 2.3 7-6.3-4.6L5.7 21l2.3-7-6-4.6h7.6z',
 };
+const defaultMoviePath = 'M2 6h20v12H2V6zm5-4v4m10-4v4M2 10h20';
+const defaultTvPath = 'M2 7h20v13H2V7zm5-4l5 4 5-4';
 ---
 
 <BaseLayout
@@ -69,7 +71,9 @@ const icons: Record<string, string> = {
             {
               movieGenres.map((g) => (
                 <a href={`/genre/${g.id}?type=movie`} class="genre-card" data-genre-name={g.name.toLowerCase()}>
-                  <span class="genre-icon" aria-hidden="true">{icons[g.name] || '🎬'}</span>
+                  <span class="genre-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={iconPaths[g.name] || defaultMoviePath} /></svg>
+                  </span>
                   <div>
                     <div class="genre-card-name">{g.name}</div>
                     <span class="card-sub">Explore Movies →</span>
@@ -83,7 +87,9 @@ const icons: Record<string, string> = {
             {
               tvGenres.map((g) => (
                 <a href={`/genre/${g.id}?type=tv`} class="genre-card" data-genre-name={g.name.toLowerCase()}>
-                  <span class="genre-icon" aria-hidden="true">{icons[g.name] || '📺'}</span>
+                  <span class="genre-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={iconPaths[g.name] || defaultTvPath} /></svg>
+                  </span>
                   <div>
                     <div class="genre-card-name">{g.name}</div>
                     <span class="card-sub">Explore TV Shows →</span>
@@ -114,7 +120,7 @@ const icons: Record<string, string> = {
             <div class="sidebar-note">
               <strong>Need Recommendations?</strong>
               <p>
-                Not sure what mood you're in? Try <a href="/wrapped" class="section-link">Cinema Wrapped ✨</a> to uncover your Movie Archetype and get AI-picked titles.
+                Not sure what mood you're in? Try <a href="/wrapped/" class="section-link">Cinema Wrapped</a> to uncover your Movie Archetype and get personalized picks.
               </p>
             </div>
           </div>

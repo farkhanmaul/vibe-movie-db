@@ -50,18 +50,193 @@
     return '';
   }
 
+  const SVG_ICONS = {
+    imdb: '<svg width="26" height="14" viewBox="0 0 38 18" fill="none" aria-hidden="true"><rect x="0.75" y="0.75" width="36.5" height="16.5" rx="3" stroke="currentColor" stroke-width="1.5"/><text x="19" y="13" text-anchor="middle" font-size="11" font-weight="800" font-family="system-ui,sans-serif" fill="currentColor">IMDb</text></svg>',
+    instagram: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>',
+    x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
+    facebook: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.1H7.7v3h2.5V21h3.3z"/></svg>',
+    tiktok: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.87a8.28 8.28 0 0 0 4.77 1.5V6.92a4.8 4.8 0 0 1-1.01-.23z"/></svg>',
+    youtube: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>',
+    wikidata: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 5h2v14H2V5zm3.5 0h1v14h-1V5zm2.5 0h2.5v14H8V5zm4 0h1v14h-1V5zm2.5 0h2.5v14h-2.5V5zm4 0h1v14h-1V5zm2.5 0H22v14h-1V5z"/></svg>',
+    heart: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+    close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  };
+
+  let fxCachePromise = null;
+  function getFxData() {
+    if (!fxCachePromise) {
+      fxCachePromise = fetch('/api/fx')
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+    }
+    return fxCachePromise;
+  }
+
+  function getSavedCurrency() {
+    try {
+      return localStorage.getItem('mdb_currency') === 'IDR' ? 'IDR' : 'USD';
+    } catch {
+      return 'USD';
+    }
+  }
+
+  function saveCurrency(curr) {
+    try {
+      localStorage.setItem('mdb_currency', curr);
+    } catch {}
+  }
+
+  function formatCompactIdr(usd, rate) {
+    const idr = usd * rate;
+    if (idr >= 1e12) return `Rp ${(idr / 1e12).toFixed(2).replace('.', ',')} T`;
+    if (idr >= 1e9) return `Rp ${(idr / 1e9).toFixed(1).replace('.', ',')} M`;
+    if (idr >= 1e6) return `Rp ${Math.round(idr / 1e6).toLocaleString('id-ID')} Jt`;
+    return `Rp ${Math.round(idr).toLocaleString('id-ID')}`;
+  }
+
+  function formatFullIdr(usd, rate) {
+    return `Rp ${Math.round(usd * rate).toLocaleString('id-ID')}`;
+  }
+
+  function formatCompactUsd(usd) {
+    if (usd >= 1e9) return `$${(usd / 1e9).toFixed(2)}B`;
+    if (usd >= 1e6) return `$${(usd / 1e6).toFixed(1)}M`;
+    return `$${Number(usd).toLocaleString('en-US')}`;
+  }
+
+  function interpolateCpi(cpiMap, year) {
+    if (!cpiMap || !year) return null;
+    if (cpiMap[year]) return cpiMap[year];
+    const yrs = Object.keys(cpiMap)
+      .map(Number)
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b);
+    if (!yrs.length) return null;
+    if (year <= yrs[0]) return cpiMap[yrs[0]];
+    if (year >= yrs[yrs.length - 1]) return cpiMap[yrs[yrs.length - 1]];
+    let lo = yrs[0];
+    let hi = yrs[yrs.length - 1];
+    for (const y of yrs) {
+      if (y <= year) lo = y;
+      if (y >= year) {
+        hi = y;
+        break;
+      }
+    }
+    if (lo === hi) return cpiMap[lo];
+    const ratio = (year - lo) / (hi - lo);
+    return cpiMap[lo] + (cpiMap[hi] - cpiMap[lo]) * ratio;
+  }
+
+  function formatReviewHtml(raw) {
+    const clean = String(raw || '').replace(/\r\n/g, '\n').trim();
+    if (!clean) return '<p>No review content.</p>';
+    const blocks = clean.split(/\n{2,}/);
+    return blocks
+      .map((para) => {
+        let s = M.esc(para.trim());
+        s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/(^|[\s(])_([^_]+)_(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+        s = s.replace(/(^|[\s(])\*([^*]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+        s = s.replace(/\n/g, '<br>');
+        return `<p>${s}</p>`;
+      })
+      .join('');
+  }
+
+  function stripReviewMarkdown(raw) {
+    return String(raw || '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/(^|[\s(])[_*]([^_*]+)[_*](?=[\s).,!?:;]|$)/g, '$1$2')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function renderLangSeg(attrs = '') {
+    return `<span class="lang-seg" role="group" aria-label="Language" ${attrs}>
+      <button type="button" class="lang-seg-btn active" data-lang-choice="en" aria-pressed="true">EN</button>
+      <button type="button" class="lang-seg-btn" data-lang-choice="id" aria-pressed="false">ID</button>
+    </span>`;
+  }
+
+  function ensureDetailModal() {
+    let backdrop = document.getElementById('detail-overlay-modal');
+    if (backdrop) return backdrop;
+    backdrop = document.createElement('div');
+    backdrop.id = 'detail-overlay-modal';
+    backdrop.className = 'modal-backdrop';
+    backdrop.hidden = true;
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.innerHTML = `
+      <div class="modal-panel wide detail-modal-panel">
+        <div class="detail-modal-head">
+          <div>
+            <h2 class="detail-modal-title" id="detail-modal-title"></h2>
+            <p class="card-sub" id="detail-modal-sub"></p>
+          </div>
+          <button type="button" class="icon-btn" id="detail-modal-close" aria-label="Close modal">${SVG_ICONS.close}</button>
+        </div>
+        <div class="detail-modal-body" id="detail-modal-body"></div>
+      </div>`;
+    document.body.appendChild(backdrop);
+    const close = () => {
+      backdrop.hidden = true;
+      document.body.classList.remove('modal-open');
+    };
+    backdrop.querySelector('#detail-modal-close')?.addEventListener('click', close);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) close();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !backdrop.hidden) close();
+    });
+    return backdrop;
+  }
+
+  function openDetailModal(title, subtitle, bodyHtml) {
+    const backdrop = ensureDetailModal();
+    const titleEl = backdrop.querySelector('#detail-modal-title');
+    const subEl = backdrop.querySelector('#detail-modal-sub');
+    const bodyEl = backdrop.querySelector('#detail-modal-body');
+    if (titleEl) titleEl.textContent = title;
+    if (subEl) subEl.textContent = subtitle || '';
+    if (bodyEl) bodyEl.innerHTML = bodyHtml;
+    backdrop.hidden = false;
+    document.body.classList.add('modal-open');
+    return bodyEl;
+  }
+
   function renderExternalLinks(ext, isPerson = false) {
     if (!ext) return '';
     const links = [];
     if (ext.imdb_id) {
-      links.push([`https://www.imdb.com/${isPerson ? 'name' : 'title'}/${encodeURIComponent(ext.imdb_id)}/`, 'IMDb ↗']);
+      links.push([`https://www.imdb.com/${isPerson ? 'name' : 'title'}/${encodeURIComponent(ext.imdb_id)}/`, 'IMDb', 'imdb', true]);
     }
-    if (ext.instagram_id) links.push([`https://www.instagram.com/${encodeURIComponent(ext.instagram_id)}/`, 'Instagram ↗']);
-    if (ext.twitter_id) links.push([`https://x.com/${encodeURIComponent(ext.twitter_id)}`, 'X ↗']);
-    if (ext.wikidata_id) links.push([`https://www.wikidata.org/wiki/${encodeURIComponent(ext.wikidata_id)}`, 'Wikidata ↗']);
+    if (ext.instagram_id) {
+      links.push([`https://www.instagram.com/${encodeURIComponent(ext.instagram_id)}/`, 'Instagram', 'instagram', false]);
+    }
+    if (ext.twitter_id) {
+      links.push([`https://x.com/${encodeURIComponent(ext.twitter_id)}`, 'X', 'x', false]);
+    }
+    if (ext.facebook_id) {
+      links.push([`https://www.facebook.com/${encodeURIComponent(ext.facebook_id)}`, 'Facebook', 'facebook', false]);
+    }
+    if (ext.tiktok_id) {
+      links.push([`https://www.tiktok.com/@${encodeURIComponent(ext.tiktok_id)}`, 'TikTok', 'tiktok', false]);
+    }
+    if (ext.youtube_id) {
+      links.push([`https://www.youtube.com/${encodeURIComponent(ext.youtube_id)}`, 'YouTube', 'youtube', false]);
+    }
+    if (ext.wikidata_id) {
+      links.push([`https://www.wikidata.org/wiki/${encodeURIComponent(ext.wikidata_id)}`, 'Wikidata', 'wikidata', false]);
+    }
     if (!links.length) return '';
-    return `<div class="ext-links">${links
-      .map(([href, label]) => `<a href="${href}" target="_blank" rel="noopener noreferrer" class="ext-pill">${label}</a>`)
+    return `<div class="ext-links" aria-label="External links">${links
+      .map(
+        ([href, label, iconKey, iconOnly]) =>
+          `<a href="${href}" target="_blank" rel="noopener noreferrer" class="ext-pill ext-pill-${iconKey}" title="${label}" aria-label="${label}">${SVG_ICONS[iconKey]}${iconOnly ? '' : `<span>${label}</span>`}</a>`
+      )
       .join('')}</div>`;
   }
 
@@ -164,36 +339,38 @@
       </section>`;
   }
 
-  function renderReviewsSection(reviewsObj, title) {
-    const list = (reviewsObj?.results || []).slice(0, 4);
-    if (!list.length) return '';
+  function renderReviewsSection(reviewsObj, title, mediaType, mediaId) {
+    const all = reviewsObj?.results || [];
+    const total = reviewsObj?.total_results || all.length;
+    if (!all.length) return '';
+    const preview = all.slice(0, 4);
     return `
       <section class="section">
         <div class="container">
           <div class="section-head">
-            <h2 class="section-title">Community Reviews (${reviewsObj.total_results || list.length})</h2>
+            <h2 class="section-title">Community Reviews <span class="muted">(${total})</span></h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="open-all-reviews-btn" data-rev-total="${total}">Read All Reviews (${total}) →</button>
           </div>
           <div class="review-list">
-            ${list
+            ${preview
               .map((r, idx) => {
                 const rating = r.author_details?.rating;
-                const full = r.content || '';
-                const isLong = full.length > 420;
-                const excerpt = isLong ? `${full.slice(0, 420)}...` : full;
+                const clean = stripReviewMarkdown(r.content || '');
+                const excerpt = clean.length > 260 ? `${clean.slice(0, 260)}...` : clean;
                 return `
-                <article class="review-card">
+                <article class="review-card review-card-clickable" data-open-review-idx="${idx}" tabindex="0" role="button" aria-label="Read review by ${M.esc(r.author || 'TMDB User')}">
                   <div class="review-head">
-                    <div>
-                      <strong>${M.esc(r.author || 'TMDB User')}</strong>
-                      <span class="card-sub"> · ${M.esc((r.created_at || '').slice(0, 10))}</span>
+                    <div class="review-author-wrap">
+                      <span class="review-avatar" aria-hidden="true">${M.esc((r.author || 'U').slice(0, 1).toUpperCase())}</span>
+                      <div>
+                        <strong>${M.esc(r.author || 'TMDB User')}</strong>
+                        <div class="card-sub">${M.esc((r.created_at || '').slice(0, 10))}</div>
+                      </div>
                     </div>
-                    <div class="review-head-right">
-                      ${rating ? `<span class="rating-inline">★ ${rating}/10</span>` : ''}
-                      <button type="button" class="translate-btn" data-rev-translate="${idx}" data-rev-title="${M.esc(title)}">🌐 ID</button>
-                    </div>
+                    ${rating ? `<span class="rating-inline">★ ${rating}/10</span>` : ''}
                   </div>
-                  <p class="review-text" id="rev-body-${idx}" data-full="${M.esc(full)}" data-short="${M.esc(excerpt)}">${M.esc(excerpt)}</p>
-                  ${isLong ? `<button type="button" class="rev-toggle-btn" data-rev-expand="${idx}">Read full review ▾</button>` : ''}
+                  <p class="review-text review-excerpt">${M.esc(excerpt)}</p>
+                  <span class="rev-toggle-btn">Read full review →</span>
                 </article>`;
               })
               .join('')}
@@ -217,7 +394,7 @@
                 (l) => `
               <a href="/list/${l.id}" class="curated-list-card">
                 <strong>${M.esc(l.name)}</strong>
-                <span class="card-sub">${l.item_count || 0} titles · ♥ ${l.favorite_count || 0}</span>
+                <span class="card-sub inline-icon-row">${l.item_count || 0} titles · ${SVG_ICONS.heart} ${l.favorite_count || 0}</span>
                 ${l.description ? `<p class="rank-overview">${M.esc(l.description)}</p>` : ''}
               </a>`
               )
@@ -409,32 +586,49 @@
   }
 
   function renderProvidersHtml(providersObj, region) {
-    const data = providersObj?.results?.[region];
-    if (!data) {
-      return `<p class="muted">No streaming provider listings reported for region ${M.esc(region)}.</p>`;
-    }
-    const sections = [
-      ['Stream', data.flatrate],
-      ['Free / Ads', data.free || data.ads],
-      ['Rent', data.rent],
-      ['Buy', data.buy],
-    ].filter(([, list]) => Array.isArray(list) && list.length > 0);
+    const allResults = providersObj?.results || {};
+    const data = allResults[region];
+    const sections = data
+      ? [
+          ['Stream', data.flatrate],
+          ['Free / Ads', data.free || data.ads],
+          ['Rent', data.rent],
+          ['Buy', data.buy],
+        ].filter(([, list]) => Array.isArray(list) && list.length > 0)
+      : [];
 
     if (!sections.length) {
-      return `<p class="muted">No streaming providers listed for ${M.esc(region)}.</p>`;
+      const preferred = ['US', 'SG', 'MY', 'GB', 'JP', 'KR', 'AU'];
+      const avail = Object.keys(allResults).filter((cc) => {
+        const x = allResults[cc];
+        return x && (x.flatrate?.length || x.free?.length || x.ads?.length || x.rent?.length || x.buy?.length);
+      });
+      const quick = [...new Set([...preferred.filter((c) => avail.includes(c)), ...avail])].slice(0, 5);
+      return `
+        <div class="provider-empty-row">
+          <span class="muted">No streaming listings in ${M.esc(region)}.</span>
+          ${
+            quick.length
+              ? `<span class="provider-quick-wrap"><span class="stat-label">Available in:</span>${quick
+                  .map((c) => `<button type="button" class="quick-region-btn" data-quick-region="${M.esc(c)}">${M.esc(c)}</button>`)
+                  .join('')}</span>`
+              : ''
+          }
+        </div>`;
     }
 
     return sections
       .map(
         ([label, list]) => `
-        <div class="mb-16">
-          <div class="stat-label mb-16">${M.esc(label)}</div>
+        <div class="provider-tier">
+          <span class="stat-label provider-tier-label">${M.esc(label)}</span>
           <div class="provider-list">
             ${list
+              .slice(0, 8)
               .map(
                 (p) => `
-              <a href="/movies?provider=${p.provider_id}" class="provider-chip">
-                ${p.logo_path ? `<img src="https://image.tmdb.org/t/p/w92${M.esc(p.logo_path)}" alt="" width="26" height="26" loading="lazy" />` : ''}
+              <a href="/movies/?provider=${p.provider_id}" class="provider-chip">
+                ${p.logo_path ? `<img src="https://image.tmdb.org/t/p/w92${M.esc(p.logo_path)}" alt="" width="24" height="24" loading="lazy" />` : ''}
                 <span>${M.esc(p.provider_name)}</span>
               </a>`
               )
@@ -460,30 +654,55 @@
     });
   }
 
+  function bindLangToggle(container, onSwitch) {
+    if (!container) return;
+    const btns = [...container.querySelectorAll('[data-lang-choice]')];
+    const setActive = (lang) => {
+      btns.forEach((b) => {
+        const on = b.dataset.langChoice === lang;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    };
+    const setDisabled = (flag) => {
+      btns.forEach((b) => {
+        b.disabled = flag;
+      });
+    };
+    btns.forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const target = btn.dataset.langChoice;
+        if (btn.classList.contains('active') || btn.disabled) return;
+        setDisabled(true);
+        try {
+          const ok = await onSwitch(target);
+          if (ok !== false) setActive(target);
+        } finally {
+          setDisabled(false);
+        }
+      });
+    });
+  }
+
   function bindSynopsisTranslate(mediaType, id, title, originalOverview) {
-    const btn = document.getElementById('translate-synopsis-btn');
+    const seg = document.getElementById('synopsis-lang-toggle');
     const p = document.getElementById('detail-overview');
-    if (!btn || !p || !originalOverview) return;
-    let isId = false;
+    const note = document.getElementById('synopsis-lang-status');
+    if (!seg || !p || !originalOverview) return;
     let cachedId = null;
 
-    btn.addEventListener('click', async () => {
-      if (isId) {
+    bindLangToggle(seg, async (lang) => {
+      if (lang === 'en') {
         p.textContent = originalOverview;
-        isId = false;
-        btn.classList.remove('is-id');
-        btn.textContent = '🌐 Translate to ID';
-        return;
+        if (note) note.textContent = '';
+        return true;
       }
       if (cachedId) {
         p.textContent = cachedId;
-        isId = true;
-        btn.classList.add('is-id');
-        btn.textContent = '🌐 Original (EN)';
-        return;
+        if (note) note.textContent = '';
+        return true;
       }
-      btn.disabled = true;
-      btn.textContent = '⏳ Translating...';
+      if (note) note.textContent = 'Translating...';
       try {
         const idData = await M.api(`${mediaType}/${id}`, { language: 'id-ID' }).catch(() => null);
         let translated = (idData?.overview || '').trim();
@@ -499,16 +718,14 @@
         if (translated) {
           cachedId = translated;
           p.textContent = cachedId;
-          isId = true;
-          btn.classList.add('is-id');
-          btn.textContent = '🌐 Original (EN)';
-        } else {
-          btn.textContent = '🌐 Translate to ID';
+          if (note) note.textContent = '';
+          return true;
         }
+        if (note) note.textContent = 'Translation unavailable';
+        return false;
       } catch {
-        btn.textContent = '🌐 Translate to ID';
-      } finally {
-        btn.disabled = false;
+        if (note) note.textContent = 'Translation failed';
+        return false;
       }
     });
   }
@@ -528,9 +745,259 @@
     });
   }
 
-  function bindInteractiveMediaSections() {
+  function openCastCrewModal(title, castList, crewList, isAggregate = false) {
+    const cast = Array.isArray(castList) ? castList : [];
+    const crew = Array.isArray(crewList) ? crewList : [];
+    const body = openDetailModal(
+      `Full Cast & Crew`,
+      `${title} · ${cast.length} Cast · ${crew.length} Crew`,
+      `
+      <div class="modal-toolbar">
+        <div class="tabs" role="group" aria-label="Credits category">
+          <button type="button" class="tab-btn active" data-cc-tab="cast">Cast (${cast.length})</button>
+          <button type="button" class="tab-btn" data-cc-tab="crew">Crew (${crew.length})</button>
+        </div>
+        <input type="search" id="cc-search" class="input modal-search-sm" placeholder="Filter actor, character, or role..." autocomplete="off" />
+      </div>
+      <div id="cc-list-wrap" class="cc-list-wrap"></div>
+      `
+    );
+    if (!body) return;
+
+    let activeTab = 'cast';
+    let q = '';
+    const listWrap = body.querySelector('#cc-list-wrap');
+    const searchEl = body.querySelector('#cc-search');
+
+    const renderList = () => {
+      const needle = q.trim().toLowerCase();
+      if (activeTab === 'cast') {
+        const filtered = cast.filter((p) => {
+          if (!needle) return true;
+          const role = isAggregate ? p.roles?.[0]?.character || '' : p.character || '';
+          return (p.name || '').toLowerCase().includes(needle) || role.toLowerCase().includes(needle);
+        });
+        if (!filtered.length) {
+          listWrap.innerHTML = '<div class="status-box">No matching cast members.</div>';
+          return;
+        }
+        listWrap.innerHTML = `<div class="cc-grid">${filtered
+          .map((p) => {
+            const role = isAggregate
+              ? `${p.roles?.[0]?.character || ''}${p.total_episode_count ? ` (${p.total_episode_count} eps)` : ''}`
+              : p.character || '';
+            return `
+            <a href="/person/${p.id}" class="cc-row-card">
+              <img src="${M.esc(M.profile(p.profile_path, 'w185'))}" alt="${M.esc(p.name)}" width="52" height="78" loading="lazy" class="cc-thumb" />
+              <div class="cc-info">
+                <div class="cc-name">${M.esc(p.name)}</div>
+                ${role ? `<div class="cast-role"><span class="cast-as">as</span> ${M.esc(role)}</div>` : '<div class="card-sub">Cast</div>'}
+              </div>
+            </a>`;
+          })
+          .join('')}</div>`;
+      } else {
+        const filtered = crew.filter((c) => {
+          if (!needle) return true;
+          return (
+            (c.name || '').toLowerCase().includes(needle) ||
+            (c.job || '').toLowerCase().includes(needle) ||
+            (c.department || '').toLowerCase().includes(needle)
+          );
+        });
+        if (!filtered.length) {
+          listWrap.innerHTML = '<div class="status-box">No matching crew members.</div>';
+          return;
+        }
+        const byDept = new Map();
+        for (const c of filtered) {
+          const dept = c.department || 'Other';
+          if (!byDept.has(dept)) byDept.set(dept, []);
+          const arr = byDept.get(dept);
+          if (!arr.some((x) => x.id === c.id && x.job === c.job)) arr.push(c);
+        }
+        const deptOrder = ['Directing', 'Writing', 'Production', 'Camera', 'Editing', 'Sound', 'Art', 'Visual Effects', 'Costume & Make-Up'];
+        const entries = [...byDept.entries()].sort((a, b) => {
+          const ia = deptOrder.indexOf(a[0]);
+          const ib = deptOrder.indexOf(b[0]);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+        listWrap.innerHTML = entries
+          .map(
+            ([dept, members]) => `
+            <div class="cc-dept-group">
+              <div class="stat-label mb-12">${M.esc(dept)} (${members.length})</div>
+              <div class="cc-grid">
+                ${members
+                  .map(
+                    (m) => `
+                  <div class="cc-row-card">
+                    <a href="/person/${m.id}" class="cc-thumb-link">
+                      <img src="${M.esc(M.profile(m.profile_path, 'w185'))}" alt="${M.esc(m.name)}" width="52" height="78" loading="lazy" class="cc-thumb" />
+                    </a>
+                    <div class="cc-info">
+                      <a href="/person/${m.id}" class="cc-name">${M.esc(m.name)}</a>
+                      <div class="card-sub">${m.credit_id ? `<a href="/credit/${M.esc(m.credit_id)}" class="section-link">${M.esc(m.job || m.jobs?.[0]?.job || dept)}</a>` : M.esc(m.job || m.jobs?.[0]?.job || dept)}</div>
+                    </div>
+                  </div>`
+                  )
+                  .join('')}
+              </div>
+            </div>`
+          )
+          .join('');
+      }
+    };
+
+    body.querySelectorAll('[data-cc-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.ccTab;
+        body.querySelectorAll('[data-cc-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderList();
+      });
+    });
+    searchEl?.addEventListener('input', () => {
+      q = searchEl.value || '';
+      renderList();
+    });
+    renderList();
+  }
+
+  function openReviewsModal(title, mediaType, mediaId, reviewsObj, focusIdx = -1) {
+    let items = (reviewsObj?.results || []).slice();
+    let page = reviewsObj?.page || 1;
+    const totalPages = reviewsObj?.total_pages || 1;
+    const totalResults = reviewsObj?.total_results || items.length;
+
+    const renderReviewItemsHtml = (list, startIdx = 0) =>
+      list
+        .map((r, offset) => {
+          const i = startIdx + offset;
+          const rating = r.author_details?.rating;
+          return `
+          <article class="review-modal-card" id="modal-rev-${i}">
+            <div class="review-head">
+              <div class="review-author-wrap">
+                <span class="review-avatar" aria-hidden="true">${M.esc((r.author || 'U').slice(0, 1).toUpperCase())}</span>
+                <div>
+                  <strong>${M.esc(r.author || 'TMDB User')}</strong>
+                  <div class="card-sub">${M.esc((r.created_at || '').slice(0, 10))}</div>
+                </div>
+              </div>
+              <div class="review-head-right">
+                ${rating ? `<span class="rating-inline">★ ${rating}/10</span>` : ''}
+                <span class="lang-status muted" data-mrev-status="${i}"></span>
+                ${renderLangSeg(`data-mrev-seg="${i}"`)}
+              </div>
+            </div>
+            <div class="review-formatted" id="modal-rev-body-${i}">${formatReviewHtml(r.content || '')}</div>
+          </article>`;
+        })
+        .join('');
+
+    const body = openDetailModal(
+      `Community Reviews (${totalResults})`,
+      title,
+      `
+      <div class="review-modal-list" id="review-modal-list">
+        ${renderReviewItemsHtml(items, 0)}
+      </div>
+      ${page < totalPages ? `<div class="review-modal-more"><button type="button" class="btn btn-secondary" id="load-more-reviews-btn">Load More Reviews (Page ${page + 1} of ${totalPages})</button></div>` : ''}
+      `
+    );
+    if (!body) return;
+
+    const bindSegs = (scopeEl, startIdx, list) => {
+      list.forEach((r, offset) => {
+        const i = startIdx + offset;
+        const seg = scopeEl.querySelector(`[data-mrev-seg="${i}"]`);
+        const contentEl = scopeEl.querySelector(`#modal-rev-body-${i}`);
+        const statusEl = scopeEl.querySelector(`[data-mrev-status="${i}"]`);
+        if (!seg || !contentEl) return;
+        const origRaw = r.content || '';
+        let cachedIdHtml = null;
+
+        bindLangToggle(seg, async (lang) => {
+          if (lang === 'en') {
+            contentEl.innerHTML = formatReviewHtml(origRaw);
+            if (statusEl) statusEl.textContent = '';
+            return true;
+          }
+          if (cachedIdHtml) {
+            contentEl.innerHTML = cachedIdHtml;
+            if (statusEl) statusEl.textContent = '';
+            return true;
+          }
+          if (statusEl) statusEl.textContent = 'Translating...';
+          try {
+            const res = await fetch('/api/ai-parse', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mode: 'translate', title, text: stripReviewMarkdown(origRaw).slice(0, 2200) }),
+            });
+            const data = await res.json();
+            if (data.ok && data.translation) {
+              cachedIdHtml = formatReviewHtml(data.translation);
+              contentEl.innerHTML = cachedIdHtml;
+              if (statusEl) statusEl.textContent = '';
+              return true;
+            }
+            if (statusEl) statusEl.textContent = 'Unavailable';
+            return false;
+          } catch {
+            if (statusEl) statusEl.textContent = 'Failed';
+            return false;
+          }
+        });
+      });
+    };
+
+    const listEl = body.querySelector('#review-modal-list');
+    bindSegs(body, 0, items);
+
+    if (focusIdx >= 0) {
+      const target = body.querySelector(`#modal-rev-${focusIdx}`);
+      if (target) {
+        target.classList.add('is-focused');
+        requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      }
+    }
+
+    const moreBtn = body.querySelector('#load-more-reviews-btn');
+    moreBtn?.addEventListener('click', async () => {
+      if (page >= totalPages) return;
+      moreBtn.disabled = true;
+      moreBtn.textContent = 'Loading...';
+      try {
+        const next = await M.api(`${mediaType}/${mediaId}/reviews`, { page: page + 1 });
+        const added = next?.results || [];
+        if (added.length) {
+          const startIdx = items.length;
+          items = items.concat(added);
+          page += 1;
+          const wrap = document.createElement('div');
+          wrap.innerHTML = renderReviewItemsHtml(added, startIdx);
+          while (wrap.firstChild) listEl.appendChild(wrap.firstChild);
+          bindSegs(listEl, startIdx, added);
+        }
+        if (page >= totalPages || !added.length) {
+          moreBtn.remove();
+        } else {
+          moreBtn.disabled = false;
+          moreBtn.textContent = `Load More Reviews (Page ${page + 1} of ${totalPages})`;
+        }
+      } catch {
+        moreBtn.disabled = false;
+        moreBtn.textContent = 'Retry Loading Reviews';
+      }
+    });
+  }
+
+  function bindInteractiveMediaSections(ctx = {}) {
     // Video clip cards -> open YouTube lightbox
     root.querySelectorAll('[data-yt-key]').forEach((btn) => {
+      if (btn.dataset.ytBound === '1') return;
+      btn.dataset.ytBound = '1';
       btn.addEventListener('click', () => {
         M.openTrailer(btn.dataset.ytKey, btn.dataset.ytTitle || 'Video Clip');
       });
@@ -538,6 +1005,8 @@
 
     // Gallery category tabs
     root.querySelectorAll('[data-gal-tab]').forEach((btn) => {
+      if (btn.dataset.galBound === '1') return;
+      btn.dataset.galBound = '1';
       btn.addEventListener('click', () => {
         const t = btn.dataset.galTab;
         root.querySelectorAll('[data-gal-tab]').forEach((b) => b.classList.toggle('active', b === btn));
@@ -548,66 +1017,31 @@
       });
     });
 
-    // Community Review Expand & Translate buttons
-    root.querySelectorAll('[data-rev-expand]').forEach((btn) => {
-      const idx = btn.dataset.revExpand;
-      const p = document.getElementById(`rev-body-${idx}`);
-      if (!p) return;
-      let expanded = false;
-      btn.addEventListener('click', () => {
-        expanded = !expanded;
-        p.textContent = expanded ? p.dataset.full : p.dataset.short;
-        btn.textContent = expanded ? 'Show less ▴' : 'Read full review ▾';
-      });
-    });
-
-    root.querySelectorAll('[data-rev-translate]').forEach((btn) => {
-      const idx = btn.dataset.revTranslate;
-      const p = document.getElementById(`rev-body-${idx}`);
-      if (!p) return;
-      let cached = null;
-      let isId = false;
-      btn.addEventListener('click', async () => {
-        const orig = p.dataset.full || p.textContent || '';
-        if (isId) {
-          p.textContent = p.dataset.short || orig;
-          isId = false;
-          btn.classList.remove('is-id');
-          btn.textContent = '🌐 ID';
-          return;
-        }
-        if (cached) {
-          p.textContent = cached;
-          isId = true;
-          btn.classList.add('is-id');
-          btn.textContent = '🌐 EN';
-          return;
-        }
-        btn.disabled = true;
-        btn.textContent = '⏳';
-        try {
-          const res = await fetch('/api/ai-parse', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mode: 'translate', title: btn.dataset.revTitle || 'Review', text: orig.slice(0, 1800) }),
-          });
-          const data = await res.json();
-          if (data.ok && data.translation) {
-            cached = data.translation;
-            p.textContent = cached;
-            isId = true;
-            btn.classList.add('is-id');
-            btn.textContent = '🌐 EN';
-          } else {
-            btn.textContent = '🌐 ID';
+    // Full Reviews Modal triggers
+    if (ctx.reviews) {
+      const openAllBtn = document.getElementById('open-all-reviews-btn');
+      if (openAllBtn && openAllBtn.dataset.bound !== '1') {
+        openAllBtn.dataset.bound = '1';
+        openAllBtn.addEventListener('click', () => {
+          openReviewsModal(ctx.title || 'Title', ctx.mediaType || 'movie', ctx.mediaId, ctx.reviews, -1);
+        });
+      }
+      root.querySelectorAll('[data-open-review-idx]').forEach((card) => {
+        if (card.dataset.bound === '1') return;
+        card.dataset.bound = '1';
+        const openIt = () => {
+          const idx = parseInt(card.dataset.openReviewIdx || '0', 10) || 0;
+          openReviewsModal(ctx.title || 'Title', ctx.mediaType || 'movie', ctx.mediaId, ctx.reviews, idx);
+        };
+        card.addEventListener('click', openIt);
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openIt();
           }
-        } catch {
-          btn.textContent = '🌐 ID';
-        } finally {
-          btn.disabled = false;
-        }
+        });
       });
-    });
+    }
   }
 
   function bindProviders(providersObj, mediaType = 'movie') {
@@ -616,11 +1050,11 @@
     if (!box) return;
     const avail = Object.keys(providersObj?.results || {});
     let region = avail.includes('ID') ? 'ID' : avail.includes('US') ? 'US' : avail[0] || 'ID';
+    const preferred = ['ID', 'US', 'SG', 'MY', 'JP', 'KR', 'GB', 'AU'];
+    const sorted = [...new Set([...preferred.filter((c) => avail.includes(c)), ...avail.sort()])];
     if (sel) {
-      const preferred = ['ID', 'US', 'SG', 'MY', 'JP', 'KR', 'GB', 'AU'];
-      const sorted = [...new Set([...preferred.filter((c) => avail.includes(c)), ...avail.sort()])];
       sel.innerHTML = (sorted.length ? sorted : ['ID', 'US'])
-        .map((c) => `<option value="${M.esc(c)}" ${c === region ? 'selected' : ''}>Region: ${M.esc(c)}</option>`)
+        .map((c) => `<option value="${M.esc(c)}" ${c === region ? 'selected' : ''}>${M.esc(c)}</option>`)
         .join('');
       sel.addEventListener('change', () => {
         region = sel.value;
@@ -628,24 +1062,145 @@
       });
     }
     const render = () => {
-      box.innerHTML = renderProvidersHtml(providersObj, region).replaceAll('/movies?provider=', `/${mediaType === 'tv' ? 'tv' : 'movies'}?region=${encodeURIComponent(region)}&provider=`);
+      box.innerHTML = renderProvidersHtml(providersObj, region).replaceAll(
+        '/movies/?provider=',
+        `/${mediaType === 'tv' ? 'tv' : 'movies'}/?region=${encodeURIComponent(region)}&provider=`
+      );
+      box.querySelectorAll('[data-quick-region]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          region = btn.dataset.quickRegion;
+          if (sel) sel.value = region;
+          render();
+        });
+      });
     };
     render();
   }
 
-  function renderCastSection(cast, isAggregate = false) {
-    const top = (cast || []).slice(0, 12);
+  function bindCurrencyStats(budgetUsd, revenueUsd, releaseYear) {
+    const seg = document.getElementById('currency-seg-toggle');
+    const budgetEl = document.getElementById('stat-budget-val');
+    const budgetSub = document.getElementById('stat-budget-sub');
+    const revEl = document.getElementById('stat-revenue-val');
+    const revSub = document.getElementById('stat-revenue-sub');
+    const fxNote = document.getElementById('fx-rate-note');
+    if (!seg || (!budgetUsd && !revenueUsd)) return;
+
+    const btns = [...seg.querySelectorAll('[data-curr]')];
+    let curr = getSavedCurrency();
+    let fx = null;
+
+    const syncButtons = () => {
+      btns.forEach((b) => {
+        const on = b.dataset.curr === curr;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    };
+
+    const renderMoney = () => {
+      const rate = fx?.rate || 16500;
+      const cpiYear = releaseYear && releaseYear < 2023 ? interpolateCpi(fx?.cpi, releaseYear) : null;
+      const inflFactor = cpiYear && fx?.cpiLatest ? fx.cpiLatest / cpiYear : null;
+
+      if (budgetEl) {
+        if (!budgetUsd) {
+          budgetEl.textContent = '—';
+          budgetEl.removeAttribute('title');
+          if (budgetSub) budgetSub.textContent = '';
+        } else if (curr === 'IDR') {
+          budgetEl.textContent = formatCompactIdr(budgetUsd, rate);
+          budgetEl.title = `${formatFullIdr(budgetUsd, rate)} ($${Number(budgetUsd).toLocaleString('en-US')})`;
+          if (budgetSub) {
+            budgetSub.textContent =
+              inflFactor && inflFactor > 1.15
+                ? `≈ ${formatCompactIdr(budgetUsd * inflFactor, rate)} (${fx.cpiLatestYear} adj.)`
+                : formatCompactUsd(budgetUsd);
+          }
+        } else {
+          budgetEl.textContent = M.formatMoney(budgetUsd);
+          budgetEl.title = fx ? formatFullIdr(budgetUsd, rate) : '';
+          if (budgetSub) {
+            budgetSub.textContent =
+              inflFactor && inflFactor > 1.15 ? `≈ ${formatCompactUsd(budgetUsd * inflFactor)} (${fx.cpiLatestYear} adj.)` : '';
+          }
+        }
+      }
+
+      if (revEl) {
+        if (!revenueUsd) {
+          revEl.textContent = '—';
+          revEl.removeAttribute('title');
+          if (revSub) revSub.textContent = '';
+        } else {
+          const roi = budgetUsd > 0 ? `${(revenueUsd / budgetUsd).toFixed(1)}× budget` : '';
+          if (curr === 'IDR') {
+            revEl.textContent = formatCompactIdr(revenueUsd, rate);
+            revEl.title = `${formatFullIdr(revenueUsd, rate)} ($${Number(revenueUsd).toLocaleString('en-US')})`;
+            const adj = inflFactor && inflFactor > 1.15 ? `≈ ${formatCompactIdr(revenueUsd * inflFactor, rate)} (${fx.cpiLatestYear} adj.)` : '';
+            if (revSub) revSub.textContent = [roi, adj].filter(Boolean).join(' · ');
+          } else {
+            revEl.textContent = M.formatMoney(revenueUsd);
+            revEl.title = fx ? formatFullIdr(revenueUsd, rate) : '';
+            const adj = inflFactor && inflFactor > 1.15 ? `≈ ${formatCompactUsd(revenueUsd * inflFactor)} (${fx.cpiLatestYear} adj.)` : '';
+            if (revSub) revSub.textContent = [roi, adj].filter(Boolean).join(' · ');
+          }
+        }
+      }
+
+      if (fxNote) {
+        fxNote.textContent =
+          curr === 'IDR' && fx
+            ? `1 USD ≈ Rp ${Number(fx.rate).toLocaleString('id-ID')} (${fx.date})`
+            : '';
+      }
+    };
+
+    syncButtons();
+    renderMoney();
+
+    // Non-blocking FX fetch so initial paint is never delayed
+    getFxData().then((data) => {
+      if (data?.ok) {
+        fx = data;
+        renderMoney();
+      }
+    });
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const next = btn.dataset.curr;
+        if (next === curr) return;
+        curr = next;
+        saveCurrency(curr);
+        syncButtons();
+        if (!fx) {
+          fx = await getFxData();
+        }
+        renderMoney();
+      });
+    });
+  }
+
+  function renderCastSection(cast, isAggregate = false, totalCastCount = null) {
+    const list = cast || [];
+    const top = list.slice(0, 12);
     if (!top.length) return '';
+    const countLabel = totalCastCount || list.length;
     return `
-      <section class="section">
+      <section class="section" id="cast-section">
         <div class="container">
-          <div class="section-head"><h2 class="section-title">Top Cast</h2></div>
+          <div class="section-head">
+            <h2 class="section-title">Top Cast <span class="muted">(${countLabel})</span></h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="open-full-cast-btn">Full Cast &amp; Crew →</button>
+          </div>
           <div class="cast-grid">
             ${top
               .map((p) => {
                 const role = isAggregate
-                  ? `${p.roles?.[0]?.character || ''}${p.total_episode_count ? ` (${p.total_episode_count} eps)` : ''}`
+                  ? p.roles?.[0]?.character || ''
                   : p.character || '';
+                const eps = isAggregate && p.total_episode_count ? `${p.total_episode_count} eps` : '';
                 return `
               <a href="/person/${p.id}" class="person-card">
                 <div class="poster-wrap">
@@ -653,7 +1208,12 @@
                 </div>
                 <div class="card-body">
                   <div class="card-title">${M.esc(p.name)}</div>
-                  <div class="card-sub">${M.esc(role)}</div>
+                  ${
+                    role
+                      ? `<div class="cast-role" title="as ${M.esc(role)}"><span class="cast-as">as</span> ${M.esc(role)}</div>`
+                      : '<div class="card-sub">Cast</div>'
+                  }
+                  ${eps ? `<div class="cast-eps">${M.esc(eps)}</div>` : ''}
                 </div>
               </a>`;
               })
@@ -667,7 +1227,7 @@
     const items = (list || []).slice(0, 12);
     if (!items.length) return '';
     return `
-      <section class="section">
+      <section class="section section-discovery">
         <div class="container">
           <div class="section-head"><h2 class="section-title">${M.esc(title)}</h2></div>
           <div class="media-grid">
@@ -684,8 +1244,8 @@
     try {
       const extraAppend =
         mediaType === 'tv'
-          ? 'keywords,reviews,images,alternative_titles,translations,lists,episode_groups,screened_theatrically,recommendations,similar'
-          : 'keywords,reviews,images,alternative_titles,translations,lists,recommendations,similar';
+          ? 'aggregate_credits,credits,keywords,reviews,images,alternative_titles,translations,lists,episode_groups,screened_theatrically,recommendations,similar'
+          : 'credits,keywords,reviews,images,alternative_titles,translations,lists,recommendations,similar';
       const ex = await M.api(`${mediaType}/${id}`, {
         include_image_language: 'en,null',
         append_to_response: extraAppend,
@@ -693,15 +1253,43 @@
       const merged = { ...d, ...ex };
       if (kwSlot) kwSlot.innerHTML = renderKeywordsHtml(merged.keywords, mediaType === 'tv');
       const title = mediaType === 'tv' ? d.name : d.title;
+
+      // Update Full Cast & Crew count + modal binding with complete TMDB credits
+      const isAgg = mediaType === 'tv' && Boolean(merged.aggregate_credits?.cast?.length);
+      const fullCast = isAgg ? merged.aggregate_credits.cast : merged.credits?.cast || d.credits?.cast || [];
+      const fullCrew = isAgg ? merged.aggregate_credits.crew || merged.credits?.crew || [] : merged.credits?.crew || d.credits?.crew || [];
+      const castTitleSpan = document.querySelector('#cast-section .section-title .muted');
+      if (castTitleSpan) castTitleSpan.textContent = `(${fullCast.length})`;
+      const castBtn = document.getElementById('open-full-cast-btn');
+      if (castBtn) {
+        castBtn.textContent = `Full Cast & Crew (${fullCast.length + fullCrew.length}) →`;
+        const freshBtn = castBtn.cloneNode(true);
+        castBtn.replaceWith(freshBtn);
+        freshBtn.addEventListener('click', () => openCastCrewModal(title, fullCast, fullCrew, isAgg));
+      }
+
+      const recHtml = renderRelated(mediaType === 'tv' ? 'Recommended Series' : 'Recommended For You', merged.recommendations?.results, mediaType);
+      const simHtml = renderRelated(mediaType === 'tv' ? 'Similar TV Shows' : 'Similar Movies', merged.similar?.results, mediaType);
+      const discoveryBand =
+        recHtml || simHtml
+          ? `<div class="detail-discovery-band">
+              <div class="container discovery-band-head">
+                <span class="discovery-eyebrow">Discover More</span>
+                <p class="card-sub">Curated recommendations &amp; titles with similar DNA</p>
+              </div>
+              ${recHtml}
+              ${simHtml}
+            </div>`
+          : '';
+
       extraEl.innerHTML = `
         ${renderGallerySection(merged.images)}
-        ${renderReviewsSection(merged.reviews, title)}
+        ${renderReviewsSection(merged.reviews, title, mediaType, id)}
         ${renderCuratedListsSection(merged.lists)}
         ${renderDeepMetadataAccordion(merged, mediaType === 'tv')}
-        ${renderRelated(mediaType === 'tv' ? 'Recommended Series' : 'Recommended For You', merged.recommendations?.results, mediaType)}
-        ${renderRelated(mediaType === 'tv' ? 'Similar TV Shows' : 'Similar Movies', merged.similar?.results, mediaType)}
+        ${discoveryBand}
       `;
-      bindInteractiveMediaSections();
+      bindInteractiveMediaSections({ reviews: merged.reviews, title, mediaType, mediaId: id });
     } catch {}
   }
 
@@ -716,6 +1304,8 @@
     const cert = movieCert(d.release_dates);
     const directors = (d.credits?.crew || []).filter((c) => c.job === 'Director');
     const providers = d['watch/providers'];
+    const releaseYear = parseInt((d.release_date || '').slice(0, 4), 10) || 0;
+    const hasMoney = Boolean(d.budget || d.revenue);
 
     root.innerHTML = `
       <div class="detail-reveal">
@@ -737,7 +1327,11 @@
             </div>
             <div class="synopsis-head">
               <span class="stat-label">Synopsis</span>
-              ${d.overview ? `<button type="button" class="translate-btn" id="translate-synopsis-btn">Translate to ID</button>` : ''}
+              ${
+                d.overview
+                  ? `<div class="lang-ctrl-wrap"><span class="lang-status muted" id="synopsis-lang-status"></span>${renderLangSeg('id="synopsis-lang-toggle"')}</div>`
+                  : ''
+              }
             </div>
             <p class="overview" id="detail-overview">${M.esc(d.overview || 'No synopsis available.')}</p>
             <div class="btn-row">
@@ -747,10 +1341,32 @@
               ${d.homepage ? `<a href="${M.esc(d.homepage)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Official Site ↗</a>` : ''}
             </div>
             ${renderExternalLinks(d.external_ids, false)}
-            <div class="stat-grid">
+            ${
+              hasMoney
+                ? `<div class="stat-bar-head">
+                    <span class="stat-label">Box Office &amp; Facts</span>
+                    <div class="lang-ctrl-wrap">
+                      <span class="lang-status muted" id="fx-rate-note"></span>
+                      <span class="lang-seg" role="group" aria-label="Currency" id="currency-seg-toggle">
+                        <button type="button" class="lang-seg-btn active" data-curr="USD" aria-pressed="true">USD</button>
+                        <button type="button" class="lang-seg-btn" data-curr="IDR" aria-pressed="false">IDR</button>
+                      </span>
+                    </div>
+                  </div>`
+                : ''
+            }
+            <div class="stat-grid ${hasMoney ? 'stat-grid-tight' : ''}">
               <div class="stat-box"><div class="stat-label">Status</div><div class="stat-val">${M.esc(d.status || '—')}</div></div>
-              <div class="stat-box"><div class="stat-label">Budget</div><div class="stat-val">${M.esc(M.formatMoney(d.budget))}</div></div>
-              <div class="stat-box"><div class="stat-label">Revenue</div><div class="stat-val">${M.esc(M.formatMoney(d.revenue))}</div></div>
+              <div class="stat-box">
+                <div class="stat-label">Budget</div>
+                <div class="stat-val" id="stat-budget-val">${M.esc(M.formatMoney(d.budget))}</div>
+                <div class="stat-sub" id="stat-budget-sub"></div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Revenue</div>
+                <div class="stat-val" id="stat-revenue-val">${M.esc(M.formatMoney(d.revenue))}</div>
+                <div class="stat-sub" id="stat-revenue-sub"></div>
+              </div>
               ${
                 directors.length
                   ? `<div class="stat-box"><div class="stat-label">Director</div><div class="stat-val">${directors
@@ -764,49 +1380,51 @@
         </div>
       </section>
 
-      <section class="section">
+      <section class="detail-utility-section">
         <div class="container">
-          <div class="section-head">
-            <h2 class="section-title">Where to Watch</h2>
-            <select id="prov-region-picker" class="select region-select-sm" aria-label="Streaming country"></select>
+          <div class="detail-utility-grid ${d.belongs_to_collection ? 'has-collection' : ''}">
+            <div class="utility-card">
+              <div class="utility-card-head">
+                <h2 class="utility-title">Where to Watch</h2>
+                <select id="prov-region-picker" class="select region-select-xs" aria-label="Streaming country"></select>
+              </div>
+              <div id="providers-box"></div>
+            </div>
+            ${
+              d.belongs_to_collection
+                ? `<a href="/collection/${d.belongs_to_collection.id}" class="utility-card utility-collection-card">
+                    ${
+                      d.belongs_to_collection.poster_path
+                        ? `<img src="https://image.tmdb.org/t/p/w185${M.esc(d.belongs_to_collection.poster_path)}" alt="" width="52" height="78" loading="lazy" class="utility-col-poster" />`
+                        : ''
+                    }
+                    <div class="utility-col-body">
+                      <span class="stat-label">Franchise Collection</span>
+                      <strong class="utility-col-name">${M.esc(d.belongs_to_collection.name)}</strong>
+                      <span class="utility-col-cta">Explore Collection →</span>
+                    </div>
+                  </a>`
+                : ''
+            }
           </div>
-          <div id="providers-box"></div>
+          ${
+            (d.production_companies || []).length
+              ? `<div class="studios-inline-strip">
+                  <span class="stat-label">Studios</span>
+                  <div class="chip-list">
+                    ${d.production_companies
+                      .slice(0, 8)
+                      .map((c) => `<a href="/company/${c.id}" class="chip chip-sm">${M.esc(c.name)}</a>`)
+                      .join('')}
+                  </div>
+                </div>`
+              : ''
+          }
         </div>
       </section>
 
-      ${
-        d.belongs_to_collection
-          ? `<section class="section">
-              <div class="container">
-                <div class="collection-banner">
-                  <div>
-                    <span class="pill">Franchise Collection</span>
-                    <h2 class="section-title mt-12">${M.esc(d.belongs_to_collection.name)}</h2>
-                  </div>
-                  <a href="/collection/${d.belongs_to_collection.id}" class="btn btn-primary">Explore Collection →</a>
-                </div>
-              </div>
-            </section>`
-          : ''
-      }
-
       ${renderCastSection(d.credits?.cast)}
       ${renderVideosSection(d.videos)}
-
-      ${
-        (d.production_companies || []).length
-          ? `<section class="section">
-              <div class="container">
-                <div class="section-head"><h2 class="section-title">Production Studios</h2></div>
-                <div class="chip-list">
-                  ${d.production_companies
-                    .map((c) => `<a href="/company/${c.id}" class="chip">${M.esc(c.name)}</a>`)
-                    .join('')}
-                </div>
-              </div>
-            </section>`
-          : ''
-      }
 
       <div id="detail-extra"></div>
       </div>
@@ -821,7 +1439,7 @@
       id: d.id,
       media_type: 'movie',
       title: d.title,
-      year: parseInt((d.release_date || '2020').slice(0, 4), 10) || 2020,
+      year: releaseYear || 2020,
       rating: Number(Number(d.vote_average || 0).toFixed(1)),
       runtime: Math.round(d.runtime || 115),
       genres: (d.genres || []).map((g) => g.name),
@@ -831,6 +1449,10 @@
     bindWrappedToggle(itemMeta);
     bindWatchlistToggle(itemMeta);
     bindSynopsisTranslate('movie', d.id, d.title, d.overview || '');
+    if (hasMoney) bindCurrencyStats(d.budget || 0, d.revenue || 0, releaseYear);
+    document.getElementById('open-full-cast-btn')?.addEventListener('click', () => {
+      openCastCrewModal(d.title, d.credits?.cast || [], d.credits?.crew || [], false);
+    });
     bindInteractiveMediaSections();
     bindProviders(providers, 'movie');
     hydrateSecondaryMedia('movie', id, d);
@@ -868,7 +1490,11 @@
             </div>
             <div class="synopsis-head">
               <span class="stat-label">Synopsis</span>
-              ${d.overview ? `<button type="button" class="translate-btn" id="translate-synopsis-btn">Translate to ID</button>` : ''}
+              ${
+                d.overview
+                  ? `<div class="lang-ctrl-wrap"><span class="lang-status muted" id="synopsis-lang-status"></span>${renderLangSeg('id="synopsis-lang-toggle"')}</div>`
+                  : ''
+              }
             </div>
             <p class="overview" id="detail-overview">${M.esc(d.overview || 'No synopsis available.')}</p>
             <div class="btn-row">
@@ -899,13 +1525,17 @@
         </div>
       </section>
 
-      <section class="section">
+      <section class="detail-utility-section">
         <div class="container">
-          <div class="section-head">
-            <h2 class="section-title">Where to Watch</h2>
-            <select id="prov-region-picker" class="select region-select-sm" aria-label="Streaming country"></select>
+          <div class="detail-utility-grid">
+            <div class="utility-card">
+              <div class="utility-card-head">
+                <h2 class="utility-title">Where to Watch</h2>
+                <select id="prov-region-picker" class="select region-select-xs" aria-label="Streaming country"></select>
+              </div>
+              <div id="providers-box"></div>
+            </div>
           </div>
-          <div id="providers-box"></div>
         </div>
       </section>
 
@@ -959,6 +1589,15 @@
     bindWrappedToggle(tvMeta);
     bindWatchlistToggle(tvMeta);
     bindSynopsisTranslate('tv', d.id, d.name, d.overview || '');
+    const tvIsAgg = Boolean(d.aggregate_credits?.cast?.length);
+    document.getElementById('open-full-cast-btn')?.addEventListener('click', () => {
+      openCastCrewModal(
+        d.name,
+        tvIsAgg ? d.aggregate_credits.cast : d.credits?.cast || [],
+        tvIsAgg ? d.aggregate_credits.crew || d.credits?.crew || [] : d.credits?.crew || [],
+        tvIsAgg
+      );
+    });
     bindInteractiveMediaSections();
     bindProviders(providers, 'tv');
     hydrateSecondaryMedia('tv', id, d);
@@ -1093,7 +1732,16 @@
               ${d.place_of_birth ? `<span>${M.esc(d.place_of_birth)}</span>` : ''}
             </div>
             ${renderExternalLinks(d.external_ids, true)}
-            <p class="overview mt-16">${M.esc(d.biography || 'No biography available on TMDB.')}</p>
+            <div class="synopsis-head mt-16">
+              <span class="stat-label">Biography</span>
+              ${
+                d.biography
+                  ? `<div class="lang-ctrl-wrap"><span class="lang-status muted" id="bio-lang-status"></span>${renderLangSeg('id="bio-lang-toggle"')}</div>`
+                  : ''
+              }
+            </div>
+            <p class="overview ${(d.biography || '').length > 560 ? 'bio-clamped' : ''}" id="person-bio">${M.esc(d.biography || 'No biography available on TMDB.')}</p>
+            ${(d.biography || '').length > 560 ? `<button type="button" class="rev-toggle-btn mb-16" id="person-bio-toggle">Read full biography ▾</button>` : ''}
           </div>
         </div>
       </section>
@@ -1192,6 +1840,59 @@
       activeSort = sortSel.value;
       renderCredits();
     });
+
+    const bioEl = document.getElementById('person-bio');
+    const bioToggle = document.getElementById('person-bio-toggle');
+    if (bioEl && bioToggle) {
+      let expanded = false;
+      bioToggle.addEventListener('click', () => {
+        expanded = !expanded;
+        bioEl.classList.toggle('bio-clamped', !expanded);
+        bioToggle.textContent = expanded ? 'Show less ▴' : 'Read full biography ▾';
+      });
+    }
+    if (d.biography && bioEl) {
+      const bioSeg = document.getElementById('bio-lang-toggle');
+      const bioStatus = document.getElementById('bio-lang-status');
+      let cachedBioId = null;
+      bindLangToggle(bioSeg, async (lang) => {
+        if (lang === 'en') {
+          bioEl.textContent = d.biography;
+          if (bioStatus) bioStatus.textContent = '';
+          return true;
+        }
+        if (cachedBioId) {
+          bioEl.textContent = cachedBioId;
+          if (bioStatus) bioStatus.textContent = '';
+          return true;
+        }
+        if (bioStatus) bioStatus.textContent = 'Translating...';
+        try {
+          const idRes = await M.api(`person/${id}`, { language: 'id-ID' }).catch(() => null);
+          let translated = (idRes?.biography || '').trim();
+          if (!translated || translated === d.biography.trim()) {
+            const res = await fetch('/api/ai-parse', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mode: 'translate', title: d.name, text: d.biography.slice(0, 2200) }),
+            });
+            const data = await res.json();
+            if (data.ok && data.translation) translated = data.translation;
+          }
+          if (translated) {
+            cachedBioId = translated;
+            bioEl.textContent = cachedBioId;
+            if (bioStatus) bioStatus.textContent = '';
+            return true;
+          }
+          if (bioStatus) bioStatus.textContent = 'Unavailable';
+          return false;
+        } catch {
+          if (bioStatus) bioStatus.textContent = 'Failed';
+          return false;
+        }
+      });
+    }
   }
 
   async function renderCollection(id, initialData) {
@@ -1307,7 +2008,7 @@
               <h1 class="detail-title mt-12">${M.esc(d.name || `List #${id}`)}</h1>
               <div class="facts">
                 ${d.created_by ? `<span>Curated by ${M.esc(d.created_by)}</span>` : ''}
-                <span>♥ ${Number(d.favorite_count || 0).toLocaleString()} favorites</span>
+                <span class="inline-icon-row">${SVG_ICONS.heart} ${Number(d.favorite_count || 0).toLocaleString()} favorites</span>
               </div>
               ${d.description ? `<p class="overview">${M.esc(d.description)}</p>` : ''}
             </div>

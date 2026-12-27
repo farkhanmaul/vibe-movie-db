@@ -14,7 +14,7 @@
       name: 'THE ADVENTURER',
       subtitle: 'Epic World Explorer',
       img: '/images/archetypes/petualang.webp',
-      traits: ['🧭 World-Builder', '🌋 Epic Scale', '🚀 Thrill Explorer'],
+      traits: ['World-Builder', 'Epic Scale', 'Thrill Explorer'],
       vibe: 'You are drawn to grand journeys, sprawling worlds, and high-stakes expeditions that pull you straight off the map.',
       palette: ['#1a1109', '#3b1d0c', '#f59e0b', '#fb923c'],
     },
@@ -24,7 +24,7 @@
       name: 'THE VISIONARY',
       subtitle: 'Future Architect',
       img: '/images/archetypes/visioner.webp',
-      traits: ['🌌 Futuristic', '🧠 Layered Plots', '⚡ Out-of-the-Box'],
+      traits: ['Futuristic', 'Layered Plots', 'Out-of-the-Box'],
       vibe: 'Your mind lights up over time paradoxes, bold sci-fi ideas, and cinema that leaves you thinking days later.',
       palette: ['#090f24', '#1d1642', '#38bdf8', '#a78bfa'],
     },
@@ -34,7 +34,7 @@
       name: 'ADRENALINE CHASER',
       subtitle: 'Relentless Tactician',
       img: '/images/archetypes/adrenalin.webp',
-      traits: ['🔥 Fast Paced', '🎯 Sharp Precision', '💥 Maximum Action'],
+      traits: ['Fast Paced', 'Sharp Precision', 'Maximum Action'],
       vibe: 'Impossible missions, razor-sharp stunts, and relentless momentum are your favorite fuel on screen.',
       palette: ['#1c0912', '#3b0e20', '#f43f5e', '#fb7185'],
     },
@@ -44,7 +44,7 @@
       name: 'SOUL DIVER',
       subtitle: 'Deep Cinema Connoisseur',
       img: '/images/archetypes/penyelam.webp',
-      traits: ['🎭 High Emotion', '🏆 Prestige Taste', '🎞️ Timeless Craft'],
+      traits: ['High Emotion', 'Prestige Taste', 'Timeless Craft'],
       vibe: 'You seek stories that linger long after the credits roll — rich character arcs, sharp writing, and lasting meaning.',
       palette: ['#071915', '#10342b', '#10b981', '#fbbf24'],
     },
@@ -54,7 +54,7 @@
       name: 'THE ENTERTAINER',
       subtitle: 'Imagination & Joy Seeker',
       img: '/images/archetypes/penghibur.webp',
-      traits: ['✨ Vibrant Worlds', '😄 Feel-Good', '🎈 Boundless Wit'],
+      traits: ['Vibrant Worlds', 'Feel-Good', 'Boundless Wit'],
       vibe: 'To you, cinema is a playground of color, humor, warmth, and pure visual imagination.',
       palette: ['#1d0c24', '#3b1140', '#ec4899', '#facc15'],
     },
@@ -64,7 +64,7 @@
       name: 'MYSTERY HUNTER',
       subtitle: 'Plot Twist Detective',
       img: '/images/archetypes/misteri.webp',
-      traits: ['🔍 Clue Spotter', '🌙 Noir Mood', '🧩 Twist Lover'],
+      traits: ['Clue Spotter', 'Noir Mood', 'Twist Lover'],
       vibe: 'The darker the clues and the sharper the final twist, the harder you lock in until the very last frame.',
       palette: ['#09121e', '#17203d', '#2dd4bf', '#818cf8'],
     },
@@ -112,7 +112,7 @@
     }
     if (!best) return null;
     if (best.diff >= 0.8) {
-      return `🔥 Hot Take: You rated ${best.title} ★${best.myRating} vs TMDB ★${best.tmdb} (+${best.diff})!`;
+      return `Hot Take: You rated ${best.title} ★${best.myRating} vs TMDB ★${best.tmdb} (+${best.diff})`;
     }
     if (best.diff <= -0.8) {
       return `🎯 Tough Critic: You rated ${best.title} ★${best.myRating} vs TMDB ★${best.tmdb} (${best.diff})`;
@@ -203,11 +203,11 @@
   function encodeShareUrl(state, archKey = 'petualang') {
     const codes = state.items
       .slice(0, 25)
-      .map((x) => `${x.media_type === 'tv' ? 't' : 'm'}${x.id}`)
-      .join(',');
-    const u = new URL('/wrapped', window.location.origin);
+      .map((x) => `${x.media_type === 'tv' ? 't' : 'm'}${Number(x.id).toString(36)}`)
+      .join('.');
+    const u = new URL('/wrapped/', window.location.origin);
     u.searchParams.set('u', state.owner || 'Cinephile');
-    u.searchParams.set('p', state.period || 'All-Time');
+    if (state.period && state.period !== 'All-Time') u.searchParams.set('p', state.period);
     u.searchParams.set('a', archKey || 'petualang');
     if (codes) u.searchParams.set('m', codes);
     return u.toString();
@@ -480,7 +480,7 @@
     const dlBtn = document.getElementById('download-story-btn');
     if (dlBtn) {
       dlBtn.disabled = true;
-      dlBtn.textContent = '⏳ Rendering 9:16 Card...';
+      dlBtn.textContent = 'Rendering 9:16 Card...';
     }
 
     try {
@@ -701,7 +701,7 @@
       ctx.fillStyle = '#f9fafb';
       ctx.font = `800 23px ${SANS}`;
       ctx.textAlign = 'center';
-      ctx.fillText('🎬 Build yours free with zero login  →  movie.farkhanmaul.id/wrapped', 540, 1862);
+      ctx.fillText('Build yours free with zero login  →  movie.farkhanmaul.id/wrapped/', 540, 1862);
       ctx.textAlign = 'left';
 
       const dataUrl = canvas.toDataURL('image/png');
@@ -890,7 +890,7 @@
     const text = rawText.trim();
     if (text.length < 2) return;
     if (aiParseBtn) aiParseBtn.disabled = true;
-    if (aiStatus) aiStatus.textContent = '✨ AI is sorting & matching posters on TMDB...';
+    if (aiStatus) aiStatus.textContent = 'AI is sorting & matching posters on TMDB...';
     try {
       const res = await fetch('/api/ai-parse', {
         method: 'POST',
@@ -998,7 +998,7 @@
     }
     aiAnalyzeBtn.disabled = true;
     const badge = document.getElementById('ai-analysis-badge');
-    if (badge) badge.textContent = '✨ AI is analyzing your watch profile...';
+    if (badge) badge.textContent = 'AI is analyzing your watch profile...';
     try {
       const res = await fetch('/api/ai-parse', {
         method: 'POST',
@@ -1023,7 +1023,7 @@
       const ai = data.ai;
       if (ai.tagline) document.getElementById('w-tagline').textContent = ai.tagline;
       if (ai.analysis) document.getElementById('w-analysis-text').textContent = ai.analysis;
-      if (badge) badge.textContent = `✨ Reviewed by AI (${data.model || 'Groq'}) · +3 Personal Picks`;
+      if (badge) badge.textContent = `Reviewed by AI (${data.model || 'Groq'}) · +3 Personal Picks`;
       const recsGrid = document.getElementById('w-recs-grid');
       if (recsGrid && Array.isArray(ai.recommendations)) {
         recsGrid.innerHTML = ai.recommendations
@@ -1065,14 +1065,16 @@
   if (mParam) {
     const owner = params.get('u') || 'Guest';
     const period = params.get('p') || 'All-Time';
-    const codes = mParam.split(',').filter(Boolean).slice(0, 20);
+    const isCompact = mParam.includes('.') || (!mParam.includes(',') && /[a-z]/i.test(mParam.slice(1)));
+    const codes = mParam.split(isCompact ? '.' : ',').filter(Boolean).slice(0, 25);
     (async () => {
       const items = (
         await Promise.all(
           codes.map(async (c) => {
             const mtype = c.startsWith('t') ? 'tv' : 'movie';
-            const id = c.slice(1);
-            if (!/^\d+$/.test(id)) return null;
+            const rawId = c.slice(1);
+            const id = isCompact ? String(parseInt(rawId, 36)) : rawId;
+            if (!/^\d+$/.test(id) || Number(id) <= 0) return null;
             try {
               const det = await M.api(`${mtype}/${id}`);
               const epRun = (det.episode_run_time && det.episode_run_time[0]) || 48;

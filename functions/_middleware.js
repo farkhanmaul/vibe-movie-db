@@ -6,18 +6,21 @@ const ROUTE_SPECS = [
     regex: /^\/movie\/(\d+)\/?$/,
     shell: '/movie/shell/',
     tmdb: (id) =>
-      `movie/${id}?language=en-US&include_image_language=en,null&append_to_response=credits,videos,similar,recommendations,watch/providers,release_dates,keywords,reviews,images,external_ids,alternative_titles,translations,lists`,
+      `movie/${id}?language=en-US&append_to_response=credits,videos,watch/providers,release_dates,external_ids`,
     meta: (d, id) => {
       const year = d.release_date ? ` (${d.release_date.slice(0, 4)})` : '';
       const rating = d.vote_average ? ` · ★ ${d.vote_average.toFixed(1)}` : '';
       return {
+        h1: d.title || 'Movie',
+        overview: d.overview || '',
+        preloadPoster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : '',
         title: `${d.title || 'Movie'}${year}${rating} — Movie DB`,
-        description: (d.overview || `Details, cast, trailer, and streaming providers for ${d.title || 'this movie'}.`).slice(0, 160),
+        description: (d.overview || `Details, cast, trailer, and streaming providers for ${d.title || 'this movie'}.`).slice(0, 158),
         image: d.backdrop_path
           ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`
           : d.poster_path
             ? `https://image.tmdb.org/t/p/w500${d.poster_path}`
-            : `${SITE}/favicon.svg`,
+            : `${SITE}/og-default.png`,
         canonical: `${SITE}/movie/${id}`,
         jsonLd: {
           '@context': 'https://schema.org',
@@ -44,18 +47,21 @@ const ROUTE_SPECS = [
     regex: /^\/tv\/(\d+)\/?$/,
     shell: '/tv/shell/',
     tmdb: (id) =>
-      `tv/${id}?language=en-US&include_image_language=en,null&append_to_response=credits,aggregate_credits,videos,similar,recommendations,watch/providers,content_ratings,keywords,reviews,images,external_ids,alternative_titles,translations,episode_groups,lists,screened_theatrically`,
+      `tv/${id}?language=en-US&append_to_response=credits,aggregate_credits,videos,watch/providers,content_ratings,external_ids`,
     meta: (d, id) => {
       const year = d.first_air_date ? ` (${d.first_air_date.slice(0, 4)})` : '';
       const rating = d.vote_average ? ` · ★ ${d.vote_average.toFixed(1)}` : '';
       return {
+        h1: d.name || 'TV Series',
+        overview: d.overview || '',
+        preloadPoster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : '',
         title: `${d.name || 'TV Series'}${year}${rating} — Movie DB`,
-        description: (d.overview || `Seasons, episodes, cast, and streaming availability for ${d.name || 'this TV series'}.`).slice(0, 160),
+        description: (d.overview || `Seasons, episodes, cast, and streaming availability for ${d.name || 'this TV series'}.`).slice(0, 158),
         image: d.backdrop_path
           ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`
           : d.poster_path
             ? `https://image.tmdb.org/t/p/w500${d.poster_path}`
-            : `${SITE}/favicon.svg`,
+            : `${SITE}/og-default.png`,
         canonical: `${SITE}/tv/${id}`,
         jsonLd: {
           '@context': 'https://schema.org',
@@ -214,6 +220,14 @@ async function fetchTmdbCached(pathWithQuery, env, waitUntil) {
   return JSON.parse(text);
 }
 
+function escHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export async function onRequest(context) {
   const { request, env, next, waitUntil } = context;
   const url = new URL(request.url);
@@ -226,10 +240,10 @@ export async function onRequest(context) {
 
   // Redirect legacy /tvshows or /toprated
   if (url.pathname === '/tvshows' || url.pathname === '/tvshows/') {
-    return Response.redirect(`${SITE}/tv`, 301);
+    return Response.redirect(`${SITE}/tv/`, 301);
   }
   if (url.pathname === '/toprated' || url.pathname === '/toprated/') {
-    return Response.redirect(`${SITE}/top-rated`, 301);
+    return Response.redirect(`${SITE}/top-rated/`, 301);
   }
 
   // Dynamic OpenGraph Card for /wrapped shared links (?u=&p=&a=petualang)
@@ -269,6 +283,16 @@ export async function onRequest(context) {
     if (!match) continue;
     const id = match[1];
 
+    // Full-page Edge HTML cache for ultra-low TTFB
+    const pageCache = caches.default;
+    const pageCacheKey = new Request(`${SITE}${url.pathname}`, { method: 'GET' });
+    const cachedPage = await pageCache.match(pageCacheKey);
+    if (cachedPage) {
+      const hit = new Response(cachedPage.body, cachedPage);
+      hit.headers.set('X-Page-Cache', 'HIT');
+      return hit;
+    }
+
     let [assetRes, data] = await Promise.all([
       env.ASSETS.fetch(new Request(new URL(spec.shell, url.origin))),
       env.TMDB_READ_TOKEN ? fetchTmdbCached(spec.tmdb(id), env, waitUntil).catch(() => null) : Promise.resolve(null),
@@ -291,7 +315,7 @@ export async function onRequest(context) {
     const meta = spec.meta(data, id);
     const payload = safeJsonForScript({ id, data });
 
-    let rewriter = new HTMLRewriter()
+    const rewriter = new HTMLRewriter()
       .on('title', {
         element(el) {
           el.setInnerContent(meta.title);
@@ -344,6 +368,12 @@ export async function onRequest(context) {
       })
       .on('head', {
         element(el) {
+          if (meta.preloadPoster) {
+            el.append(
+              `<link rel="preload" as="image" href="${escHtml(meta.preloadPoster)}" fetchpriority="high">`,
+              { html: true }
+            );
+          }
           if (meta.jsonLd) {
             el.append(
               `<script type="application/ld+json">${safeJsonForScript(meta.jsonLd)}</script>`,
@@ -355,12 +385,29 @@ export async function onRequest(context) {
             { html: true }
           );
         },
+      })
+      .on('#detail-root', {
+        element(el) {
+          if (meta.h1) {
+            const posterHtml = meta.preloadPoster
+              ? `<img src="${escHtml(meta.preloadPoster)}" alt="${escHtml(meta.h1)}" width="342" height="513" fetchpriority="high" class="detail-poster">`
+              : `<div class="skel skel-detail-poster"></div>`;
+            el.setInnerContent(
+              `<section class="detail-hero"><div class="container detail-grid">${posterHtml}<div><h1 class="detail-title">${escHtml(meta.h1)}</h1>${meta.overview ? `<p class="overview">${escHtml(meta.overview)}</p>` : ''}</div></div></section>`,
+              { html: true }
+            );
+          }
+        },
       });
 
     const out = rewriter.transform(assetRes);
+    const htmlText = await out.text();
     const headers = new Headers(out.headers);
     headers.set('Cache-Control', 'public, max-age=300, s-maxage=1800, stale-while-revalidate=86400');
-    return new Response(out.body, { status: 200, headers });
+    headers.set('X-Page-Cache', 'MISS');
+    const finalRes = new Response(htmlText, { status: 200, headers });
+    waitUntil(pageCache.put(pageCacheKey, finalRes.clone()));
+    return finalRes;
   }
 
   return next();

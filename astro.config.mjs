@@ -7,7 +7,7 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [
     sitemap({
-      filter: (page) => !page.includes('/shell') && !page.includes('/404'),
+      filter: (page) => !page.includes('/shell') && !page.includes('/404') && !page.includes('/search'),
     }),
   ],
   build: {

@@ -130,7 +130,7 @@
       return { added, count: data.items.length };
     },
     syncNavBadge() {
-      const link = document.querySelector('.nav-links a[href="/wrapped"]');
+      const link = document.querySelector('.nav-links a[href^="/wrapped"]');
       if (!link) return;
       const count = this.load().items.length;
       let badge = link.querySelector('.nav-count-badge');

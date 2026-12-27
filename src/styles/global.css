@@ -41,6 +41,7 @@
   --text-muted: #a1a1aa;
   --text-subtle: #71717a;
   --accent: #e11d48;
+  --accent-text: #fb3b63;
   --accent-hover: #f43f5e;
   --accent-soft: rgba(225, 29, 72, 0.14);
   --gold: #f59e0b;
@@ -66,6 +67,7 @@
   --text-muted: #52525b;
   --text-subtle: #71717a;
   --accent: #e11d48;
+  --accent-text: #be123c;
   --accent-hover: #be123c;
   --accent-soft: rgba(225, 29, 72, 0.1);
   --gold: #d97706;
@@ -215,7 +217,7 @@ select {
 }
 
 .brand-accent {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .nav-links {
@@ -243,7 +245,7 @@ select {
 
 .nav-link[aria-current='page'],
 .nav-link.is-current {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .nav-dropdown {
@@ -307,7 +309,7 @@ select {
 }
 
 .nav-dropdown-item[aria-current='page'] strong {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .nav-actions {
@@ -465,7 +467,7 @@ select {
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
 }
 
@@ -564,7 +566,7 @@ select {
 .section-link {
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .section-link:hover {
@@ -854,7 +856,7 @@ select {
 
 .kw-chip:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .video-rail {
@@ -1058,7 +1060,7 @@ select {
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .provider-logo-sq {
@@ -1146,7 +1148,7 @@ select {
   border: 0;
   padding: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
@@ -1442,7 +1444,7 @@ select {
 .sidebar-reset {
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
@@ -1493,7 +1495,7 @@ select {
 .scope-btn.active {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .full-w {
@@ -2039,7 +2041,7 @@ select {
 .search-all-link {
   justify-content: center;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .mt-12 {
@@ -2991,7 +2993,7 @@ select {
 }
 
 .added-pill-x:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* DNA Panels & Bars */

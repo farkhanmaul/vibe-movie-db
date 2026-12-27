@@ -255,11 +255,197 @@
       </div>`;
   }
 
+  function renderBreadcrumb(crumbs) {
+    return `<nav class="breadcrumb" aria-label="Breadcrumb">${crumbs
+      .map(([label, href], i) =>
+        href && i < crumbs.length - 1
+          ? `<a href="${M.esc(href)}">${M.esc(label)}</a><span class="bc-sep" aria-hidden="true">/</span>`
+          : `<span class="bc-curr" aria-current="page">${M.esc(label)}</span>`
+      )
+      .join('')}</nav>`;
+  }
+
+  function refreshJumpBar() {
+    const bar = document.getElementById('detail-jump-bar');
+    if (!bar) return;
+    const candidates = [
+      ['sec-overview', 'Overview'],
+      ['sec-utility', 'Watch'],
+      ['sec-seasons', 'Seasons'],
+      ['cast-section', 'Cast'],
+      ['sec-videos', 'Videos'],
+      ['sec-gallery', 'Gallery'],
+      ['sec-reviews', 'Reviews'],
+      ['sec-metadata', 'Crew & Info'],
+      ['sec-discover', 'Similar'],
+    ];
+    const present = candidates.filter(([id]) => document.getElementById(id));
+    if (present.length < 3) {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    bar.innerHTML = `<div class="container jump-bar-inner">${present
+      .map(
+        ([id, label], idx) =>
+          `<a href="#${id}" class="jump-pill ${idx === 0 ? 'active' : ''}" data-jump-target="${id}">${M.esc(label)}</a>`
+      )
+      .join('')}</div>`;
+
+    const links = [...bar.querySelectorAll('[data-jump-target]')];
+    links.forEach((a) => {
+      a.addEventListener('click', (e) => {
+        const el = document.getElementById(a.dataset.jumpTarget);
+        if (!el) return;
+        e.preventDefault();
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        links.forEach((x) => x.classList.toggle('active', x === a));
+      });
+    });
+
+    if (window.__mdbJumpObserver) {
+      window.__mdbJumpObserver.disconnect();
+    }
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (!vis.length) return;
+          const id = vis[0].target.id;
+          links.forEach((x) => x.classList.toggle('active', x.dataset.jumpTarget === id));
+        },
+        { rootMargin: '-110px 0px -60% 0px', threshold: 0.01 }
+      );
+      present.forEach(([id]) => {
+        const el = document.getElementById(id);
+        if (el) obs.observe(el);
+      });
+      window.__mdbJumpObserver = obs;
+    }
+  }
+
+  function ensureLightbox() {
+    let lb = document.getElementById('mdb-lightbox');
+    if (lb) return lb;
+    lb = document.createElement('div');
+    lb.id = 'mdb-lightbox';
+    lb.className = 'modal-backdrop lb-backdrop';
+    lb.hidden = true;
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.setAttribute('aria-label', 'Image viewer');
+    lb.innerHTML = `
+      <div class="lb-shell">
+        <div class="lb-top">
+          <span class="lb-meta" id="lb-meta"></span>
+          <div class="lb-top-actions">
+            <a id="lb-orig-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Open Original HD ↗</a>
+            <button type="button" class="icon-btn" id="lb-close" aria-label="Close image viewer">${SVG_ICONS.close}</button>
+          </div>
+        </div>
+        <div class="lb-stage">
+          <button type="button" class="lb-nav lb-prev" id="lb-prev" aria-label="Previous image">←</button>
+          <img id="lb-img" src="" alt="" class="lb-img" />
+          <button type="button" class="lb-nav lb-next" id="lb-next" aria-label="Next image">→</button>
+        </div>
+      </div>`;
+    document.body.appendChild(lb);
+    return lb;
+  }
+
+  let lbItems = [];
+  let lbIdx = 0;
+  let lbKeyBound = false;
+
+  function renderLightboxFrame() {
+    const lb = ensureLightbox();
+    const item = lbItems[lbIdx];
+    if (!item) return;
+    const img = lb.querySelector('#lb-img');
+    const meta = lb.querySelector('#lb-meta');
+    const orig = lb.querySelector('#lb-orig-link');
+    const prev = lb.querySelector('#lb-prev');
+    const next = lb.querySelector('#lb-next');
+    if (img) {
+      img.src = item.preview;
+      img.alt = item.caption || 'Gallery image';
+    }
+    if (meta) {
+      meta.textContent = `${lbIdx + 1} / ${lbItems.length}${item.caption ? ` · ${item.caption}` : ''}`;
+    }
+    if (orig) orig.href = item.original;
+    if (prev) prev.hidden = lbItems.length <= 1;
+    if (next) next.hidden = lbItems.length <= 1;
+  }
+
+  function openLightbox(items, startIdx = 0) {
+    if (!items.length) return;
+    lbItems = items;
+    lbIdx = Math.max(0, Math.min(startIdx, items.length - 1));
+    const lb = ensureLightbox();
+    if (!lbKeyBound) {
+      lbKeyBound = true;
+      const close = () => {
+        lb.hidden = true;
+        document.body.classList.remove('modal-open');
+      };
+      lb.querySelector('#lb-close')?.addEventListener('click', close);
+      lb.querySelector('#lb-prev')?.addEventListener('click', () => {
+        lbIdx = (lbIdx - 1 + lbItems.length) % lbItems.length;
+        renderLightboxFrame();
+      });
+      lb.querySelector('#lb-next')?.addEventListener('click', () => {
+        lbIdx = (lbIdx + 1) % lbItems.length;
+        renderLightboxFrame();
+      });
+      lb.addEventListener('click', (e) => {
+        if (e.target === lb || e.target.classList.contains('lb-stage')) close();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (lb.hidden) return;
+        if (e.key === 'Escape') close();
+        else if (e.key === 'ArrowLeft' && lbItems.length > 1) {
+          lbIdx = (lbIdx - 1 + lbItems.length) % lbItems.length;
+          renderLightboxFrame();
+        } else if (e.key === 'ArrowRight' && lbItems.length > 1) {
+          lbIdx = (lbIdx + 1) % lbItems.length;
+          renderLightboxFrame();
+        }
+      });
+    }
+    renderLightboxFrame();
+    lb.hidden = false;
+    document.body.classList.add('modal-open');
+  }
+
+  function bindGalleryLightbox(scopeEl = root) {
+    scopeEl.querySelectorAll('.gallery-grid').forEach((grid) => {
+      const anchors = [...grid.querySelectorAll('a.gallery-item')];
+      if (!anchors.length) return;
+      const items = anchors.map((a) => {
+        const img = a.querySelector('img');
+        const orig = a.getAttribute('href') || '';
+        const preview = a.dataset.lbSrc || (orig.includes('/t/p/original') ? orig.replace('/t/p/original', '/t/p/w1280') : img?.src || orig);
+        const cap = a.dataset.lbCaption || a.querySelector('.gallery-dl')?.textContent?.replace('↗', '').trim() || img?.alt || '';
+        return { preview, original: orig, caption: cap };
+      });
+      anchors.forEach((a, idx) => {
+        if (a.dataset.lbBound === '1') return;
+        a.dataset.lbBound = '1';
+        a.addEventListener('click', (e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+          e.preventDefault();
+          openLightbox(items, idx);
+        });
+      });
+    });
+  }
+
   function renderVideosSection(videos) {
     const list = (videos?.results || []).filter((v) => v.site === 'YouTube').slice(0, 10);
     if (list.length <= 1) return '';
     return `
-      <section class="section">
+      <section class="section" id="sec-videos">
         <div class="container">
           <div class="section-head">
             <h2 class="section-title">Videos, Trailers &amp; Clips (${list.length})</h2>
@@ -290,7 +476,7 @@
     if (!backdrops.length && !posters.length && !logos.length) return '';
 
     return `
-      <section class="section">
+      <section class="section" id="sec-gallery">
         <div class="container">
           <div class="section-head">
             <h2 class="section-title">Images &amp; HD Wallpapers</h2>
@@ -305,9 +491,9 @@
             ${backdrops
               .map(
                 (img) => `
-              <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item">
+              <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" data-lb-src="https://image.tmdb.org/t/p/w1280${M.esc(img.file_path)}" data-lb-caption="Backdrop · ${img.width || ''}×${img.height || ''}" target="_blank" rel="noopener noreferrer" class="gallery-item">
                 <img src="https://image.tmdb.org/t/p/w780${M.esc(img.file_path)}" alt="Backdrop wallpaper" width="780" height="439" loading="lazy" class="gallery-img" />
-                <span class="gallery-dl">HD ${img.width || ''}×${img.height || ''} ↗</span>
+                <span class="gallery-dl">HD ${img.width || ''}×${img.height || ''}</span>
               </a>`
               )
               .join('')}
@@ -317,9 +503,9 @@
             ${posters
               .map(
                 (img) => `
-              <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item">
+              <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" data-lb-src="https://image.tmdb.org/t/p/w780${M.esc(img.file_path)}" data-lb-caption="Poster · ${img.width || ''}×${img.height || ''}" target="_blank" rel="noopener noreferrer" class="gallery-item">
                 <img src="https://image.tmdb.org/t/p/w342${M.esc(img.file_path)}" alt="Alternative poster" width="342" height="513" loading="lazy" class="gallery-img" />
-                <span class="gallery-dl">Original ↗</span>
+                <span class="gallery-dl">View HD</span>
               </a>`
               )
               .join('')}
@@ -329,7 +515,7 @@
             ${logos
               .map(
                 (img) => `
-              <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item gallery-logo-box">
+              <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" data-lb-src="https://image.tmdb.org/t/p/w500${M.esc(img.file_path)}" data-lb-caption="Official Title Logo" target="_blank" rel="noopener noreferrer" class="gallery-item gallery-logo-box">
                 <img src="https://image.tmdb.org/t/p/w500${M.esc(img.file_path)}" alt="Official title logo" loading="lazy" class="gallery-logo-img" />
               </a>`
               )
@@ -345,7 +531,7 @@
     if (!all.length) return '';
     const preview = all.slice(0, 4);
     return `
-      <section class="section">
+      <section class="section" id="sec-reviews">
         <div class="container">
           <div class="section-head">
             <h2 class="section-title">Community Reviews <span class="muted">(${total})</span></h2>
@@ -577,7 +763,7 @@
 
     if (!blocks.length) return '';
     return `
-      <section class="section">
+      <section class="section" id="sec-metadata">
         <div class="container">
           <div class="section-head"><h2 class="section-title">Deep Metadata, Crew &amp; Releases</h2></div>
           <div class="season-list">${blocks.join('')}</div>
@@ -1017,6 +1203,9 @@
       });
     });
 
+    // Lightbox for all gallery images
+    bindGalleryLightbox(root);
+
     // Full Reviews Modal triggers
     if (ctx.reviews) {
       const openAllBtn = document.getElementById('open-all-reviews-btn');
@@ -1272,7 +1461,7 @@
       const simHtml = renderRelated(mediaType === 'tv' ? 'Similar TV Shows' : 'Similar Movies', merged.similar?.results, mediaType);
       const discoveryBand =
         recHtml || simHtml
-          ? `<div class="detail-discovery-band">
+          ? `<div class="detail-discovery-band" id="sec-discover">
               <div class="container discovery-band-head">
                 <span class="discovery-eyebrow">Discover More</span>
                 <p class="card-sub">Curated recommendations &amp; titles with similar DNA</p>
@@ -1290,6 +1479,7 @@
         ${discoveryBand}
       `;
       bindInteractiveMediaSections({ reviews: merged.reviews, title, mediaType, mediaId: id });
+      refreshJumpBar();
     } catch {}
   }
 
@@ -1309,9 +1499,11 @@
 
     root.innerHTML = `
       <div class="detail-reveal">
-      <section class="detail-hero">
+      <section class="detail-hero" id="sec-overview">
         <img src="${M.esc(M.backdrop(d.backdrop_path, 'w780'))}" alt="" width="780" height="439" fetchpriority="high" class="hero-bg" />
-        <div class="container detail-grid">
+        <div class="container detail-hero-wrap">
+          ${renderBreadcrumb([['Home', '/'], ['Movies', '/movies/'], [d.title, null]])}
+          <div class="detail-grid">
           <img src="${M.esc(M.poster(d.poster_path, 'w342'))}" alt="${M.esc(d.title)}" width="342" height="513" fetchpriority="high" class="detail-poster" />
           <div>
             <h1 class="detail-title">${M.esc(d.title)}</h1>
@@ -1377,10 +1569,13 @@
             </div>
             <div id="detail-keywords-slot"></div>
           </div>
+          </div>
         </div>
       </section>
 
-      <section class="detail-utility-section">
+      <nav class="detail-jump-bar" id="detail-jump-bar" aria-label="Jump to section" hidden></nav>
+
+      <section class="detail-utility-section" id="sec-utility">
         <div class="container">
           <div class="detail-utility-grid ${d.belongs_to_collection ? 'has-collection' : ''}">
             <div class="utility-card">
@@ -1454,6 +1649,7 @@
       openCastCrewModal(d.title, d.credits?.cast || [], d.credits?.crew || [], false);
     });
     bindInteractiveMediaSections();
+    refreshJumpBar();
     bindProviders(providers, 'movie');
     hydrateSecondaryMedia('movie', id, d);
   }
@@ -1472,9 +1668,11 @@
 
     root.innerHTML = `
       <div class="detail-reveal">
-      <section class="detail-hero">
+      <section class="detail-hero" id="sec-overview">
         <img src="${M.esc(M.backdrop(d.backdrop_path, 'w780'))}" alt="" width="780" height="439" fetchpriority="high" class="hero-bg" />
-        <div class="container detail-grid">
+        <div class="container detail-hero-wrap">
+          ${renderBreadcrumb([['Home', '/'], ['TV Shows', '/tv/'], [d.name, null]])}
+          <div class="detail-grid">
           <img src="${M.esc(M.poster(d.poster_path, 'w342'))}" alt="${M.esc(d.name)}" width="342" height="513" fetchpriority="high" class="detail-poster" />
           <div>
             <h1 class="detail-title">${M.esc(d.name)}</h1>
@@ -1522,10 +1720,13 @@
             </div>
             <div id="detail-keywords-slot"></div>
           </div>
+          </div>
         </div>
       </section>
 
-      <section class="detail-utility-section">
+      <nav class="detail-jump-bar" id="detail-jump-bar" aria-label="Jump to section" hidden></nav>
+
+      <section class="detail-utility-section" id="sec-utility">
         <div class="container">
           <div class="detail-utility-grid">
             <div class="utility-card">
@@ -1541,7 +1742,7 @@
 
       ${
         seasons.length
-          ? `<section class="section">
+          ? `<section class="section" id="sec-seasons">
               <div class="container">
                 <div class="section-head"><h2 class="section-title">Seasons &amp; Episodes</h2></div>
                 <div class="season-list">
@@ -1599,6 +1800,7 @@
       );
     });
     bindInteractiveMediaSections();
+    refreshJumpBar();
     bindProviders(providers, 'tv');
     hydrateSecondaryMedia('tv', id, d);
 
@@ -1666,6 +1868,7 @@
                 target.querySelectorAll('[data-yt-key]').forEach((b) => {
                   b.addEventListener('click', () => M.openTrailer(b.dataset.ytKey, b.dataset.ytTitle));
                 });
+                bindGalleryLightbox(target);
               } catch {
                 target.textContent = 'Could not load episode credits.';
               }
@@ -1721,7 +1924,9 @@
     root.innerHTML = `
       <div class="detail-reveal">
       <section class="detail-hero">
-        <div class="container detail-grid">
+        <div class="container detail-hero-wrap">
+          ${renderBreadcrumb([['Home', '/'], ['People', '/people/'], [d.name, null]])}
+          <div class="detail-grid">
           <img src="${M.esc(M.profile(d.profile_path, 'w500'))}" alt="${M.esc(d.name)}" width="500" height="750" class="detail-poster" />
           <div>
             <span class="pill">${M.esc(d.known_for_department || 'Talent')}</span>
@@ -1742,6 +1947,7 @@
             </div>
             <p class="overview ${(d.biography || '').length > 560 ? 'bio-clamped' : ''}" id="person-bio">${M.esc(d.biography || 'No biography available on TMDB.')}</p>
             ${(d.biography || '').length > 560 ? `<button type="button" class="rev-toggle-btn mb-16" id="person-bio-toggle">Read full biography ▾</button>` : ''}
+          </div>
           </div>
         </div>
       </section>
@@ -1821,6 +2027,7 @@
 
     const grid = document.getElementById('person-credits-grid');
     const sortSel = document.getElementById('person-sort');
+    bindGalleryLightbox(root);
     const renderCredits = () => {
       const list = sortCredits(activeTab === 'crew' ? crewList : castList, activeSort);
       grid.innerHTML = list.length
@@ -1898,23 +2105,88 @@
   async function renderCollection(id, initialData) {
     const d = initialData || (await M.api(`collection/${id}`, { include_image_language: 'en,null', append_to_response: 'images' }));
     const parts = (d.parts || []).slice().sort((a, b) => (a.release_date || '9999').localeCompare(b.release_date || '9999'));
+    const rated = parts.filter((x) => (x.vote_count || 0) > 20 && x.vote_average > 0);
+    const avgScore = rated.length ? (rated.reduce((s, x) => s + x.vote_average, 0) / rated.length).toFixed(1) : '—';
+    const years = parts.map((x) => parseInt((x.release_date || '').slice(0, 4), 10)).filter(Number.isFinite);
+    const span = years.length ? (Math.min(...years) === Math.max(...years) ? String(years[0]) : `${Math.min(...years)}–${Math.max(...years)}`) : '—';
+
     root.innerHTML = `
       <div class="detail-reveal">
       <section class="detail-hero">
         <img src="${M.esc(M.backdrop(d.backdrop_path, 'w1280'))}" alt="" width="1280" height="720" class="hero-bg" />
-        <div class="container detail-grid">
-          <img src="${M.esc(M.poster(d.poster_path, 'w500'))}" alt="${M.esc(d.name)}" width="500" height="750" class="detail-poster" />
-          <div>
-            <span class="pill">Franchise Collection · ${parts.length} Movies</span>
-            <h1 class="detail-title mt-12">${M.esc(d.name)}</h1>
-            <p class="overview">${M.esc(d.overview || 'Explore all films in this collection in chronological order.')}</p>
+        <div class="container detail-hero-wrap">
+          ${renderBreadcrumb([['Home', '/'], ['Movies', '/movies/'], [d.name, null]])}
+          <div class="detail-grid">
+            <img src="${M.esc(M.poster(d.poster_path, 'w342'))}" alt="${M.esc(d.name)}" width="342" height="513" class="detail-poster" />
+            <div>
+              <span class="pill">Franchise Collection · ${parts.length} Movies</span>
+              <h1 class="detail-title mt-12">${M.esc(d.name)}</h1>
+              <p class="overview">${M.esc(d.overview || 'Explore all films in this collection in chronological order.')}</p>
+              <div class="stat-bar-head">
+                <span class="stat-label">Franchise Marathon &amp; Box Office</span>
+                <div class="lang-ctrl-wrap">
+                  <span class="lang-status muted" id="col-fx-note"></span>
+                  <span class="lang-seg" role="group" aria-label="Currency" id="col-curr-toggle">
+                    <button type="button" class="lang-seg-btn active" data-curr="USD" aria-pressed="true">USD</button>
+                    <button type="button" class="lang-seg-btn" data-curr="IDR" aria-pressed="false">IDR</button>
+                  </span>
+                </div>
+              </div>
+              <div class="stat-grid stat-grid-tight">
+                <div class="stat-box">
+                  <div class="stat-label">Marathon Runtime</div>
+                  <div class="stat-val" id="col-marathon-val">Calculating...</div>
+                  <div class="stat-sub" id="col-marathon-sub">${parts.length} films · ${M.esc(span)}</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Avg TMDB Rating</div>
+                  <div class="stat-val">★ ${M.esc(avgScore)}</div>
+                  <div class="stat-sub">${rated.length} rated entries</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Total Box Office</div>
+                  <div class="stat-val" id="col-rev-val">Calculating...</div>
+                  <div class="stat-sub" id="col-rev-sub"></div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Combined Budget</div>
+                  <div class="stat-val" id="col-bud-val">Calculating...</div>
+                  <div class="stat-sub" id="col-bud-sub"></div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
       <section class="section">
         <div class="container">
-          <div class="section-head"><h2 class="section-title">Movies in Chronological Order</h2></div>
-          <div class="media-grid">
+          <div class="section-head">
+            <h2 class="section-title">Chronological Watch Order</h2>
+            <div class="tabs" role="group" aria-label="Collection layout">
+              <button type="button" class="tab-btn active" data-col-view="list">Marathon Guide</button>
+              <button type="button" class="tab-btn" data-col-view="grid">Poster Grid</button>
+            </div>
+          </div>
+          <div class="col-watch-list" id="col-watch-list">
+            ${parts
+              .map(
+                (x, i) => `
+              <a href="/movie/${x.id}" class="col-watch-row" data-col-movie-id="${x.id}">
+                <span class="col-order-num">#${i + 1}</span>
+                <img src="${M.esc(M.poster(x.poster_path, 'w185'))}" alt="${M.esc(x.title)}" width="54" height="81" loading="lazy" class="cc-thumb" />
+                <div class="col-watch-main">
+                  <div class="fw-700">${M.esc(x.title)}</div>
+                  <div class="card-sub">${M.esc((x.release_date || 'TBA').slice(0, 10))} · ★ ${(x.vote_average || 0).toFixed(1)}<span class="col-row-runtime" data-rt-for="${x.id}"></span></div>
+                  ${x.overview ? `<p class="rank-overview">${M.esc(x.overview)}</p>` : ''}
+                </div>
+                <div class="col-watch-right">
+                  <span class="col-row-rev" data-rev-for="${x.id}">—</span>
+                </div>
+              </a>`
+              )
+              .join('')}
+          </div>
+          <div class="media-grid" id="col-poster-grid" hidden>
             ${parts.map((x) => M.cardHtml(x, 'movie', false)).join('')}
           </div>
         </div>
@@ -1923,6 +2195,82 @@
       </div>
     `;
     bindInteractiveMediaSections();
+
+    const listEl = document.getElementById('col-watch-list');
+    const gridEl = document.getElementById('col-poster-grid');
+    root.querySelectorAll('[data-col-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.colView;
+        root.querySelectorAll('[data-col-view]').forEach((b) => b.classList.toggle('active', b === btn));
+        if (listEl) listEl.hidden = v !== 'list';
+        if (gridEl) gridEl.hidden = v !== 'grid';
+      });
+    });
+
+    // Lazy-enrich marathon runtime & box office totals (non-blocking)
+    (async () => {
+      const [details, fx] = await Promise.all([
+        Promise.all(parts.slice(0, 15).map((p) => M.api(`movie/${p.id}`).catch(() => null))),
+        getFxData(),
+      ]);
+      const valid = details.filter(Boolean);
+      const totalMins = valid.reduce((s, x) => s + (x.runtime || 0), 0);
+      const totalRev = valid.reduce((s, x) => s + (x.revenue || 0), 0);
+      const totalBud = valid.reduce((s, x) => s + (x.budget || 0), 0);
+      const byId = new Map(valid.map((x) => [x.id, x]));
+
+      const mVal = document.getElementById('col-marathon-val');
+      if (mVal) {
+        const hrs = Math.floor(totalMins / 60);
+        const mins = totalMins % 60;
+        mVal.textContent = totalMins > 0 ? `${hrs}h ${mins}m` : '—';
+      }
+
+      valid.forEach((m) => {
+        const rtEl = root.querySelector(`[data-rt-for="${m.id}"]`);
+        if (rtEl && m.runtime) rtEl.textContent = ` · ${M.formatRuntime(m.runtime)}`;
+      });
+
+      const currSeg = document.getElementById('col-curr-toggle');
+      const btns = currSeg ? [...currSeg.querySelectorAll('[data-curr]')] : [];
+      let curr = getSavedCurrency();
+      const rate = fx?.rate || 16500;
+
+      const renderColMoney = () => {
+        btns.forEach((b) => {
+          const on = b.dataset.curr === curr;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        const revEl = document.getElementById('col-rev-val');
+        const revSub = document.getElementById('col-rev-sub');
+        const budEl = document.getElementById('col-bud-val');
+        const noteEl = document.getElementById('col-fx-note');
+        const fmt = (usd) => (usd > 0 ? (curr === 'IDR' ? formatCompactIdr(usd, rate) : formatCompactUsd(usd)) : '—');
+        if (revEl) revEl.textContent = fmt(totalRev);
+        if (budEl) budEl.textContent = fmt(totalBud);
+        if (revSub && totalBud > 0 && totalRev > 0) {
+          revSub.textContent = `${(totalRev / totalBud).toFixed(1)}× combined budget`;
+        }
+        if (noteEl) {
+          noteEl.textContent = curr === 'IDR' && fx ? `1 USD ≈ Rp ${Number(fx.rate).toLocaleString('id-ID')}` : '';
+        }
+        parts.forEach((p) => {
+          const m = byId.get(p.id);
+          const el = root.querySelector(`[data-rev-for="${p.id}"]`);
+          if (el) el.textContent = m?.revenue ? fmt(m.revenue) : '—';
+        });
+      };
+
+      btns.forEach((b) => {
+        b.addEventListener('click', () => {
+          curr = b.dataset.curr;
+          saveCurrency(curr);
+          renderColMoney();
+        });
+      });
+      renderColMoney();
+    })();
   }
 
   async function renderCompany(id, initialData) {

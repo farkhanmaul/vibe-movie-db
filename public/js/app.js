@@ -339,13 +339,63 @@
   const searchModal = document.getElementById('search-modal');
   const searchInput = document.getElementById('modal-search-input');
   const searchResults = document.getElementById('modal-search-results');
+  let activeSearchIdx = -1;
+
+  const QUICK_LINKS = [
+    ['/movies/', 'Discover Movies', 'Filter by genre, decade, runtime, rating & streaming'],
+    ['/tv/', 'Discover TV Shows', 'Browse series, seasons, networks & top picks'],
+    ['/top-rated/', 'Top Rated Leaderboard', 'All-time classics ranked with 5,000+ votes'],
+    ['/wrapped/', 'Cinema Wrapped', 'Build your movie archetype card & IG Story'],
+    ['/genres/', 'Browse Genres', 'Explore 27+ official movie & TV categories'],
+    ['/providers/', 'Streaming Platforms', 'See what is streaming in Indonesia & globally'],
+  ];
+
+  function renderQuickCommands() {
+    if (!searchResults) return;
+    activeSearchIdx = -1;
+    searchResults.innerHTML =
+      `<div class="cmd-section-label">Quick Navigation · Type to search movies, TV, people, or IMDb ID (tt...)</div>` +
+      QUICK_LINKS.map(
+        ([href, title, desc]) => `
+        <a class="search-row cmd-row" href="${href}">
+          <span class="cmd-arrow" aria-hidden="true">→</span>
+          <div>
+            <div class="fw-700">${title}</div>
+            <div class="card-sub">${desc}</div>
+          </div>
+        </a>`
+      ).join('') +
+      `<div class="cmd-footer-hint"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>`;
+  }
+
+  function syncActiveSearchRow(nextIdx) {
+    if (!searchResults) return;
+    const rows = [...searchResults.querySelectorAll('a.search-row')];
+    if (!rows.length) {
+      activeSearchIdx = -1;
+      return;
+    }
+    activeSearchIdx = ((nextIdx % rows.length) + rows.length) % rows.length;
+    rows.forEach((row, i) => {
+      const on = i === activeSearchIdx;
+      row.classList.toggle('is-active', on);
+      row.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on) row.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
   const openSearch = () => {
     if (!searchModal) return;
     searchModal.hidden = false;
+    if (searchInput && searchInput.value.trim().length < 2) {
+      renderQuickCommands();
+    }
     searchInput?.focus();
+    searchInput?.select();
   };
   const closeSearch = () => {
     if (searchModal) searchModal.hidden = true;
+    activeSearchIdx = -1;
   };
   document.getElementById('open-search-btn')?.addEventListener('click', openSearch);
   document.getElementById('close-search-btn')?.addEventListener('click', closeSearch);
@@ -370,20 +420,37 @@
 
   let searchTimer;
   searchInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      syncActiveSearchRow(activeSearchIdx + 1);
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      syncActiveSearchRow(activeSearchIdx <= 0 ? -1 : activeSearchIdx - 1);
+      return;
+    }
     if (e.key === 'Enter') {
+      const rows = searchResults ? [...searchResults.querySelectorAll('a.search-row')] : [];
+      if (activeSearchIdx >= 0 && rows[activeSearchIdx]) {
+        e.preventDefault();
+        window.location.href = rows[activeSearchIdx].getAttribute('href') || '/';
+        return;
+      }
       const q = searchInput.value.trim();
       if (q.length >= 1) {
         e.preventDefault();
-        window.location.href = `/search?q=${encodeURIComponent(q)}`;
+        window.location.href = `/search/?q=${encodeURIComponent(q)}`;
       }
     }
   });
 
   searchInput?.addEventListener('input', () => {
     clearTimeout(searchTimer);
+    activeSearchIdx = -1;
     const q = searchInput.value.trim();
     if (q.length < 2) {
-      if (searchResults) searchResults.innerHTML = '<div class="status-box">Type at least 2 characters to search TMDB...</div>';
+      renderQuickCommands();
       return;
     }
     searchTimer = setTimeout(async () => {
@@ -407,6 +474,7 @@
                 return `<a class="search-row" href="${href}"><img class="search-thumb" src="${esc(img)}" alt="" width="42" height="62" /><div><div class="fw-700">${esc(name)}</div><div class="card-sub">IMDb Match (${esc(q.toUpperCase())}) · ${type.toUpperCase()}</div></div></a>`;
               })
               .join('');
+            syncActiveSearchRow(0);
             return;
           }
         }
@@ -437,7 +505,8 @@
                 </a>`;
             })
             .join('') +
-          `<a class="search-row search-all-link" href="/search?q=${encodeURIComponent(q)}">See all results for "${esc(q)}" →</a>`;
+          `<a class="search-row search-all-link" href="/search/?q=${encodeURIComponent(q)}">See all results for "${esc(q)}" →</a>`;
+        syncActiveSearchRow(0);
       } catch {
         searchResults.innerHTML = '<div class="status-box">Search failed. Please try again.</div>';
       }

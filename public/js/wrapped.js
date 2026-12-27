@@ -1029,7 +1029,7 @@
         recsGrid.innerHTML = ai.recommendations
           .map(
             (r) => `
-            <a href="/search?q=${encodeURIComponent(r.title || '')}" class="rec-card">
+            <a href="/search/?q=${encodeURIComponent(r.title || '')}" class="rec-card">
               <div class="rec-title">${M.esc(r.title)} <span class="muted">(${M.esc(r.year || '')})</span></div>
               <div class="card-sub mt-12">${M.esc(r.reason || '')}</div>
             </a>`

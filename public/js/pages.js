@@ -32,7 +32,7 @@
           const list = (data.results || []).filter((x) => x.media_type !== 'person').slice(0, 12);
           grid.innerHTML = list.map((item) => M.cardHtml(item, 'movie', true)).join('');
         } catch {
-          grid.innerHTML = '<div class="status-box">Failed to load trending titles.</div>';
+          grid.innerHTML = '<div class="status-box"><p>Failed to load trending titles.</p><button type="button" class="btn btn-secondary btn-sm mt-12" data-retry-reload="1">Retry</button></div>';
         }
       });
     });
@@ -513,7 +513,7 @@
           : '<div class="status-box">No titles match these criteria. Try lowering the minimum votes threshold.</div>';
         totalPages = syncPager(pagerEl, prevBtn, nextBtn, pageInfo, page, data.total_pages, items.length);
       } catch {
-        listEl.innerHTML = '<div class="status-box">Failed to load top rated titles.</div>';
+        listEl.innerHTML = '<div class="status-box"><p>Failed to load top rated titles.</p><button type="button" class="btn btn-secondary btn-sm mt-12" data-retry-reload="1">Retry</button></div>';
         syncPager(pagerEl, prevBtn, nextBtn, pageInfo, 1, 1, 0);
       }
     }
@@ -798,7 +798,7 @@
           : '<div class="status-box">No people matched your filter.</div>';
         totalPages = syncPager(pagerEl, prevBtn, nextBtn, pageInfo, page, data.total_pages, list.length, hasDept);
       } catch {
-        grid.innerHTML = '<div class="status-box">Failed to load people.</div>';
+        grid.innerHTML = '<div class="status-box"><p>Failed to load people.</p><button type="button" class="btn btn-secondary btn-sm mt-12" data-retry-reload="1">Retry</button></div>';
         syncPager(pagerEl, prevBtn, nextBtn, pageInfo, 1, 1, 0);
       }
     }
@@ -866,7 +866,7 @@
               .join('')
           : `<div class="status-box">No providers listed for region ${M.esc(region)}.</div>`;
       } catch {
-        targetGrid.innerHTML = '<div class="status-box">Failed to load streaming providers.</div>';
+        targetGrid.innerHTML = '<div class="status-box"><p>Failed to load streaming providers.</p><button type="button" class="btn btn-secondary btn-sm mt-12" data-retry-reload="1">Retry</button></div>';
       }
     }
 

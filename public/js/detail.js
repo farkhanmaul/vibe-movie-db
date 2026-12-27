@@ -401,6 +401,25 @@
       lb.addEventListener('click', (e) => {
         if (e.target === lb || e.target.classList.contains('lb-stage')) close();
       });
+      let touchStartX = 0;
+      lb.addEventListener(
+        'touchstart',
+        (e) => {
+          touchStartX = e.changedTouches?.[0]?.clientX || 0;
+        },
+        { passive: true }
+      );
+      lb.addEventListener(
+        'touchend',
+        (e) => {
+          if (lbItems.length <= 1) return;
+          const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
+          if (Math.abs(dx) < 42) return;
+          lbIdx = dx < 0 ? (lbIdx + 1) % lbItems.length : (lbIdx - 1 + lbItems.length) % lbItems.length;
+          renderLightboxFrame();
+        },
+        { passive: true }
+      );
       document.addEventListener('keydown', (e) => {
         if (lb.hidden) return;
         if (e.key === 'Escape') close();
@@ -1500,7 +1519,7 @@
     root.innerHTML = `
       <div class="detail-reveal">
       <section class="detail-hero" id="sec-overview">
-        <img src="${M.esc(M.backdrop(d.backdrop_path, 'w780'))}" alt="" width="780" height="439" fetchpriority="high" class="hero-bg" />
+        <img src="${M.esc(M.backdrop(d.backdrop_path, 'w780'))}" alt="" width="780" height="439" decoding="async" class="hero-bg" />
         <div class="container detail-hero-wrap">
           ${renderBreadcrumb([['Home', '/'], ['Movies', '/movies/'], [d.title, null]])}
           <div class="detail-grid">
@@ -1672,7 +1691,7 @@
     root.innerHTML = `
       <div class="detail-reveal">
       <section class="detail-hero" id="sec-overview">
-        <img src="${M.esc(M.backdrop(d.backdrop_path, 'w780'))}" alt="" width="780" height="439" fetchpriority="high" class="hero-bg" />
+        <img src="${M.esc(M.backdrop(d.backdrop_path, 'w780'))}" alt="" width="780" height="439" decoding="async" class="hero-bg" />
         <div class="container detail-hero-wrap">
           ${renderBreadcrumb([['Home', '/'], ['TV Shows', '/tv/'], [d.name, null]])}
           <div class="detail-grid">
@@ -1933,7 +1952,7 @@
         <div class="container detail-hero-wrap">
           ${renderBreadcrumb([['Home', '/'], ['People', '/people/'], [d.name, null]])}
           <div class="detail-grid">
-          <img src="${M.esc(M.profile(d.profile_path, 'w500'))}" alt="${M.esc(d.name)}" width="500" height="750" class="detail-poster" />
+          <img src="${M.esc(M.profile(d.profile_path, 'w342'))}" alt="${M.esc(d.name)}" width="342" height="513" fetchpriority="high" class="detail-poster" />
           <div>
             <span class="pill">${M.esc(d.known_for_department || 'Talent')}</span>
             <h1 class="detail-title mt-12">${M.esc(d.name)}</h1>
@@ -1962,25 +1981,45 @@
         portraits.length || tagged.length
           ? `<section class="section">
               <div class="container">
-                <div class="section-head"><h2 class="section-title">Photos &amp; Scene Stills</h2></div>
-                <div class="gallery-grid gallery-posters">
-                  ${portraits
-                    .map(
-                      (img) => `
-                    <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item">
-                      <img src="https://image.tmdb.org/t/p/w342${M.esc(img.file_path)}" alt="${M.esc(d.name)} portrait" width="342" height="513" loading="lazy" class="gallery-img" />
-                    </a>`
-                    )
-                    .join('')}
-                  ${tagged
-                    .map(
-                      (img) => `
-                    <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item">
-                      <img src="https://image.tmdb.org/t/p/w500${M.esc(img.file_path)}" alt="${M.esc(img.media?.title || img.media?.name || d.name)}" loading="lazy" class="gallery-img" />
-                    </a>`
-                    )
-                    .join('')}
+                <div class="section-head">
+                  <h2 class="section-title">Photos &amp; Scene Stills</h2>
+                  ${
+                    portraits.length && tagged.length
+                      ? `<div class="tabs" role="group" aria-label="Person photo category">
+                          <button type="button" class="tab-btn active" data-pgal-tab="portraits">Portraits (${portraits.length})</button>
+                          <button type="button" class="tab-btn" data-pgal-tab="stills">Scene Stills (${tagged.length})</button>
+                        </div>`
+                      : ''
+                  }
                 </div>
+                ${
+                  portraits.length
+                    ? `<div class="gallery-grid gallery-posters" id="pgal-portraits">
+                        ${portraits
+                          .map(
+                            (img) => `
+                          <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" data-lb-src="https://image.tmdb.org/t/p/w780${M.esc(img.file_path)}" data-lb-caption="${M.esc(d.name)} · Portrait" target="_blank" rel="noopener noreferrer" class="gallery-item">
+                            <img src="https://image.tmdb.org/t/p/w342${M.esc(img.file_path)}" alt="${M.esc(d.name)} portrait" width="342" height="513" loading="lazy" class="gallery-img" />
+                          </a>`
+                          )
+                          .join('')}
+                      </div>`
+                    : ''
+                }
+                ${
+                  tagged.length
+                    ? `<div class="gallery-grid" id="pgal-stills" ${portraits.length ? 'hidden' : ''}>
+                        ${tagged
+                          .map(
+                            (img) => `
+                          <a href="https://image.tmdb.org/t/p/original${M.esc(img.file_path)}" data-lb-src="https://image.tmdb.org/t/p/w1280${M.esc(img.file_path)}" data-lb-caption="${M.esc(img.media?.title || img.media?.name || d.name)}" target="_blank" rel="noopener noreferrer" class="gallery-item">
+                            <img src="https://image.tmdb.org/t/p/w780${M.esc(img.file_path)}" alt="${M.esc(img.media?.title || img.media?.name || d.name)}" width="780" height="439" loading="lazy" class="gallery-img" />
+                          </a>`
+                          )
+                          .join('')}
+                      </div>`
+                    : ''
+                }
               </div>
             </section>`
           : ''
@@ -2034,6 +2073,16 @@
     const grid = document.getElementById('person-credits-grid');
     const sortSel = document.getElementById('person-sort');
     bindGalleryLightbox(root);
+    root.querySelectorAll('[data-pgal-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.pgalTab;
+        root.querySelectorAll('[data-pgal-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        const pEl = document.getElementById('pgal-portraits');
+        const sEl = document.getElementById('pgal-stills');
+        if (pEl) pEl.hidden = t !== 'portraits';
+        if (sEl) sEl.hidden = t !== 'stills';
+      });
+    });
     const renderCredits = () => {
       const list = sortCredits(activeTab === 'crew' ? crewList : castList, activeSort);
       grid.innerHTML = list.length
@@ -2660,8 +2709,11 @@
       else if (kind === 'list') await renderList(id, initial?.data);
       else if (kind === 'credit') await renderCredit(id, initial?.data);
       else if (kind === 'genre') await renderGenre(id, initial?.data);
+      M.initMobileFilterDrawers?.();
     } catch {
-      root.innerHTML = '<section class="section"><div class="container"><div class="status-box">Failed to load details from TMDB. Please try again.</div></div></section>';
+      root.innerHTML =
+        '<section class="section"><div class="container"><div class="status-box"><p>Failed to load details from TMDB.</p><div class="btn-row mt-12 center-row"><button type="button" class="btn btn-primary btn-sm" id="detail-retry-btn">Retry</button><a href="/" class="btn btn-secondary btn-sm">Back to Home</a></div></div></div></section>';
+      document.getElementById('detail-retry-btn')?.addEventListener('click', () => window.location.reload());
     }
   })();
 })();

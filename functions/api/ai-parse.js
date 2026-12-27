@@ -109,11 +109,40 @@ function fallbackSplit(text) {
     .map((title) => ({ title, media_type: 'multi' }));
 }
 
+const ipBuckets = new Map();
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX_REQ = 25;
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const prev = ipBuckets.get(ip) || [];
+  const recent = prev.filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (recent.length >= RATE_MAX_REQ) {
+    ipBuckets.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  ipBuckets.set(ip, recent);
+  if (ipBuckets.size > 500) {
+    for (const [k, v] of ipBuckets.entries()) {
+      if (!v.length || now - v[v.length - 1] > RATE_WINDOW_MS) ipBuckets.delete(k);
+    }
+  }
+  return true;
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
+  const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+  if (!checkRateLimit(ip)) {
+    return Response.json(
+      { ok: false, error: 'Too many AI requests. Please wait a few minutes and try again.' },
+      { status: 429, headers: { 'Retry-After': '120' } }
+    );
+  }
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') {
-    return Response.json({ ok: false, error: 'Payload JSON tidak valid.' }, { status: 400 });
+    return Response.json({ ok: false, error: 'Invalid JSON payload.' }, { status: 400 });
   }
 
   const mode = body.mode || 'parse';
@@ -121,10 +150,10 @@ export async function onRequestPost(context) {
   if (mode === 'parse') {
     const rawText = String(body.text || '').trim().slice(0, 1200);
     if (rawText.length < 2) {
-      return Response.json({ ok: false, error: 'Tulis minimal 1 judul film atau series.' }, { status: 400 });
+      return Response.json({ ok: false, error: 'Enter at least 1 movie or TV title.' }, { status: 400 });
     }
     if (!env.TMDB_READ_TOKEN) {
-      return Response.json({ ok: false, error: 'TMDB_READ_TOKEN belum terkonfigurasi.' }, { status: 500 });
+      return Response.json({ ok: false, error: 'TMDB token not configured on server.' }, { status: 500 });
     }
 
     let parsedItems = [];

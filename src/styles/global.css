@@ -894,6 +894,79 @@ select {
   background: var(--accent-soft);
 }
 
+/* Floating Scroll-to-Top Button */
+.scroll-top-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  z-index: 90;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.scroll-top-btn[hidden] {
+  display: none;
+}
+
+.scroll-top-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+/* Mobile Collapsible Filter Toggle */
+.mobile-filter-toggle {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .mobile-filter-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    order: -2;
+  }
+
+  .mobile-filter-toggle:hover {
+    border-color: var(--accent);
+  }
+
+  .mft-caret {
+    font-size: 0.78rem;
+    color: var(--accent-text);
+  }
+
+  .catalog-layout .filter-sidebar {
+    order: -1;
+  }
+
+  .catalog-layout .filter-sidebar.is-mobile-collapsed {
+    display: none;
+  }
+}
+
 .inline-icon-row {
   display: inline-flex;
   align-items: center;

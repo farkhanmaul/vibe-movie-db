@@ -513,6 +513,53 @@
     }, 260);
   });
 
+  // Floating Scroll-to-Top button
+  const scrollBtn = document.createElement('button');
+  scrollBtn.type = 'button';
+  scrollBtn.className = 'scroll-top-btn';
+  scrollBtn.setAttribute('aria-label', 'Scroll back to top');
+  scrollBtn.innerHTML =
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
+  scrollBtn.hidden = true;
+  document.body.appendChild(scrollBtn);
+  const syncScrollTop = () => {
+    scrollBtn.hidden = window.scrollY < 600;
+  };
+  window.addEventListener('scroll', syncScrollTop, { passive: true });
+  scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+  // Mobile Collapsible Filter Drawer for any .catalog-layout page
+  function initMobileFilterDrawers() {
+    document.querySelectorAll('.catalog-layout').forEach((layout) => {
+      const sidebar = layout.querySelector('.filter-sidebar');
+      if (!sidebar || layout.dataset.mobileDrawerInit === '1') return;
+      layout.dataset.mobileDrawerInit = '1';
+      sidebar.classList.add('is-mobile-collapsed');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mobile-filter-toggle';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.innerHTML =
+        '<span class="inline-icon-row"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg><span>Filters &amp; Sort</span></span><span class="mft-caret">Show ▾</span>';
+      layout.insertBefore(btn, layout.firstChild);
+
+      btn.addEventListener('click', () => {
+        const collapsed = sidebar.classList.toggle('is-mobile-collapsed');
+        btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        const caret = btn.querySelector('.mft-caret');
+        if (caret) caret.textContent = collapsed ? 'Show ▾' : 'Hide ▴';
+      });
+    });
+  }
+  initMobileFilterDrawers();
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-retry-reload]')) {
+      window.location.reload();
+    }
+  });
+
   // Expose tiny helper namespace for page scripts
   window.MDB = {
     esc,
@@ -526,6 +573,7 @@
     openTrailer,
     skeletonCards,
     skeletonRanks,
+    initMobileFilterDrawers,
     wrapped: wrappedStore,
     watchlist: watchlistStore,
   };

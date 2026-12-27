@@ -1,16 +1,26 @@
 {
-  "name": "Movie DB — farkhanmaul.id",
-  "short_name": "Movie DB",
-  "description": "Fast, ad-free Movie & TV discovery portal powered by TMDB and Astro 7.",
+  "name": "MovieDB by FarkhanMaul",
+  "short_name": "MovieDB",
+  "description": "Fast, ad-free movie & TV database with daily trending titles, top-rated rankings, custom filters, and Cinema Wrapped.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d14",
-  "theme_color": "#f43f5e",
+  "background_color": "#080809",
+  "theme_color": "#e11d48",
   "icons": [
     {
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ]
 }

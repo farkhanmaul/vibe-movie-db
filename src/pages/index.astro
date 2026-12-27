@@ -71,8 +71,21 @@ const genres = genresRes?.genres || [];
             <p class="hero-overview">{hero.overview}</p>
             <div class="btn-row">
               <a href={mediaHref(hero)} class="btn btn-primary">Explore Details</a>
-              <a href="/wrapped" class="btn btn-secondary">Cinema Wrapped ✨</a>
-              <a href="/movies" class="btn btn-secondary">Browse Catalog</a>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-quick-wrap={JSON.stringify({
+                  id: hero.id,
+                  media_type: hero.media_type === 'tv' ? 'tv' : 'movie',
+                  title: mediaTitle(hero),
+                  year: parseInt(mediaYear(hero), 10) || 2026,
+                  rating: typeof hero.vote_average === 'number' ? Number(hero.vote_average.toFixed(1)) : 0,
+                  runtime: hero.media_type === 'tv' ? 380 : 115,
+                  poster_path: hero.poster_path || null,
+                })}
+              >
+                + Add to Wrapped
+              </button>
             </div>
           </div>
 

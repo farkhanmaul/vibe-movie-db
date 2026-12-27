@@ -122,7 +122,7 @@ const years = Array.from({ length: 50 }, (_, i) => currentYear - i);
             </div>
 
             <div class="field">
-              <label for="filter-genre">Genre</label>
+              <label for="filter-genre">Include Genre</label>
               <select id="filter-genre" class="select">
                 <option value="">All Genres</option>
                 {genres.map((g) => <option value={g.id}>{g.name}</option>)}
@@ -130,22 +130,41 @@ const years = Array.from({ length: 50 }, (_, i) => currentYear - i);
             </div>
 
             <div class="field">
-              <label for="filter-year">First Air Year</label>
-              <select id="filter-year" class="select">
-                <option value="">Any Year</option>
-                {years.map((y) => <option value={y}>{y}</option>)}
+              <label for="filter-exclude-genre">Exclude Genre</label>
+              <select id="filter-exclude-genre" class="select">
+                <option value="">None Excluded</option>
+                {genres.map((g) => <option value={g.id}>Without {g.name}</option>)}
               </select>
             </div>
 
             <div class="field">
-              <label for="filter-rating">Min TMDB Rating</label>
-              <select id="filter-rating" class="select">
-                <option value="">Any Rating</option>
-                <option value="8">★ 8.0+</option>
-                <option value="7">★ 7.0+</option>
-                <option value="6">★ 6.0+</option>
-                <option value="5">★ 5.0+</option>
-              </select>
+              <label>First Air Era &amp; Years</label>
+              <div class="pill-group" data-decade-group>
+                <button type="button" class="filter-pill active" data-decade="">Any</button>
+                <button type="button" class="filter-pill" data-decade="2020-2029">2020s</button>
+                <button type="button" class="filter-pill" data-decade="2010-2019">2010s</button>
+                <button type="button" class="filter-pill" data-decade="2000-2009">2000s</button>
+                <button type="button" class="filter-pill" data-decade="1990-1999">90s</button>
+                <button type="button" class="filter-pill" data-decade="1900-1989">Classic</button>
+              </div>
+              <div class="year-range-row">
+                <input type="number" id="filter-year-from" class="input year-input" placeholder="From" min="1950" max={currentYear + 2} aria-label="From year" />
+                <span class="muted">–</span>
+                <input type="number" id="filter-year-to" class="input year-input" placeholder="To" min="1950" max={currentYear + 2} aria-label="To year" />
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="slider-head">
+                <label for="filter-rating">Min TMDB Rating</label>
+                <span class="slider-badge" id="filter-rating-val">Any</span>
+              </div>
+              <input type="range" id="filter-rating" class="range-slider" min="0" max="9" step="0.5" value="0" />
+              <div class="pill-group" data-rating-presets>
+                <button type="button" class="filter-pill active" data-rate="0">Any</button>
+                <button type="button" class="filter-pill" data-rate="7">★ 7.0+</button>
+                <button type="button" class="filter-pill" data-rate="8">★ 8.0+</button>
+              </div>
             </div>
           </form>
         </aside>

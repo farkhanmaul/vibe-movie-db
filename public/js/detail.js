@@ -177,7 +177,9 @@
             ${list
               .map((r, idx) => {
                 const rating = r.author_details?.rating;
-                const excerpt = (r.content || '').slice(0, 480) + ((r.content || '').length > 480 ? '...' : '');
+                const full = r.content || '';
+                const isLong = full.length > 420;
+                const excerpt = isLong ? `${full.slice(0, 420)}...` : full;
                 return `
                 <article class="review-card">
                   <div class="review-head">
@@ -190,9 +192,35 @@
                       <button type="button" class="translate-btn" data-rev-translate="${idx}" data-rev-title="${M.esc(title)}">🌐 ID</button>
                     </div>
                   </div>
-                  <p class="review-text" id="rev-body-${idx}">${M.esc(excerpt)}</p>
+                  <p class="review-text" id="rev-body-${idx}" data-full="${M.esc(full)}" data-short="${M.esc(excerpt)}">${M.esc(excerpt)}</p>
+                  ${isLong ? `<button type="button" class="rev-toggle-btn" data-rev-expand="${idx}">Read full review ▾</button>` : ''}
                 </article>`;
               })
+              .join('')}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function renderCuratedListsSection(listsObj) {
+    const list = (listsObj?.results || []).filter((x) => (x.item_count || 0) >= 3).slice(0, 6);
+    if (!list.length) return '';
+    return `
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title">Featured in Community Lists</h2>
+          </div>
+          <div class="curated-lists-grid">
+            ${list
+              .map(
+                (l) => `
+              <a href="/list/${l.id}" class="curated-list-card">
+                <strong>${M.esc(l.name)}</strong>
+                <span class="card-sub">${l.item_count || 0} titles · ♥ ${l.favorite_count || 0}</span>
+                ${l.description ? `<p class="rank-overview">${M.esc(l.description)}</p>` : ''}
+              </a>`
+              )
               .join('')}
           </div>
         </div>
@@ -284,7 +312,25 @@
       }
     }
 
-    // 2. TV Episode Groups (#20)
+    // 2. TV Episode Groups (#20) & Screened Theatrically
+    if (isTv && d.screened_theatrically?.results?.length) {
+      blocks.push(`
+        <details class="season-item">
+          <summary class="season-summary">
+            <span>Episodes Screened Theatrically <span class="muted">(${d.screened_theatrically.results.length} episodes)</span></span>
+            <span class="muted">Expand ▾</span>
+          </summary>
+          <div class="season-body">
+            <div class="chip-list mt-12">
+              ${d.screened_theatrically.results
+                .slice(0, 20)
+                .map((e) => `<span class="chip">Season ${e.season_number} · Ep ${e.episode_number}</span>`)
+                .join('')}
+            </div>
+          </div>
+        </details>`);
+    }
+
     if (isTv && d.episode_groups?.results?.length) {
       blocks.push(`
         <details class="season-item">
@@ -502,17 +548,29 @@
       });
     });
 
-    // Community Review Translate buttons (EN <-> ID via Groq AI)
+    // Community Review Expand & Translate buttons
+    root.querySelectorAll('[data-rev-expand]').forEach((btn) => {
+      const idx = btn.dataset.revExpand;
+      const p = document.getElementById(`rev-body-${idx}`);
+      if (!p) return;
+      let expanded = false;
+      btn.addEventListener('click', () => {
+        expanded = !expanded;
+        p.textContent = expanded ? p.dataset.full : p.dataset.short;
+        btn.textContent = expanded ? 'Show less ▴' : 'Read full review ▾';
+      });
+    });
+
     root.querySelectorAll('[data-rev-translate]').forEach((btn) => {
       const idx = btn.dataset.revTranslate;
       const p = document.getElementById(`rev-body-${idx}`);
       if (!p) return;
-      const orig = p.textContent || '';
       let cached = null;
       let isId = false;
       btn.addEventListener('click', async () => {
+        const orig = p.dataset.full || p.textContent || '';
         if (isId) {
-          p.textContent = orig;
+          p.textContent = p.dataset.short || orig;
           isId = false;
           btn.classList.remove('is-id');
           btn.textContent = '🌐 ID';
@@ -531,7 +589,7 @@
           const res = await fetch('/api/ai-parse', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mode: 'translate', title: btn.dataset.revTitle || 'Review', text: orig }),
+            body: JSON.stringify({ mode: 'translate', title: btn.dataset.revTitle || 'Review', text: orig.slice(0, 1800) }),
           });
           const data = await res.json();
           if (data.ok && data.translation) {
@@ -552,26 +610,30 @@
     });
   }
 
-  function bindProviders(providersObj) {
+  function bindProviders(providersObj, mediaType = 'movie') {
     const box = document.getElementById('providers-box');
+    const sel = document.getElementById('prov-region-picker');
     if (!box) return;
-    let region = providersObj?.results?.ID ? 'ID' : 'US';
-    const render = () => {
-      box.innerHTML = renderProvidersHtml(providersObj, region);
-      document.querySelectorAll('[data-prov-region]').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.provRegion === region);
-      });
-    };
-    document.querySelectorAll('[data-prov-region]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        region = btn.dataset.provRegion;
+    const avail = Object.keys(providersObj?.results || {});
+    let region = avail.includes('ID') ? 'ID' : avail.includes('US') ? 'US' : avail[0] || 'ID';
+    if (sel) {
+      const preferred = ['ID', 'US', 'SG', 'MY', 'JP', 'KR', 'GB', 'AU'];
+      const sorted = [...new Set([...preferred.filter((c) => avail.includes(c)), ...avail.sort()])];
+      sel.innerHTML = (sorted.length ? sorted : ['ID', 'US'])
+        .map((c) => `<option value="${M.esc(c)}" ${c === region ? 'selected' : ''}>Region: ${M.esc(c)}</option>`)
+        .join('');
+      sel.addEventListener('change', () => {
+        region = sel.value;
         render();
       });
-    });
+    }
+    const render = () => {
+      box.innerHTML = renderProvidersHtml(providersObj, region).replaceAll('/movies?provider=', `/${mediaType === 'tv' ? 'tv' : 'movies'}?region=${encodeURIComponent(region)}&provider=`);
+    };
     render();
   }
 
-  function renderCastSection(cast) {
+  function renderCastSection(cast, isAggregate = false) {
     const top = (cast || []).slice(0, 12);
     if (!top.length) return '';
     return `
@@ -580,18 +642,21 @@
           <div class="section-head"><h2 class="section-title">Top Cast</h2></div>
           <div class="cast-grid">
             ${top
-              .map(
-                (p) => `
+              .map((p) => {
+                const role = isAggregate
+                  ? `${p.roles?.[0]?.character || ''}${p.total_episode_count ? ` (${p.total_episode_count} eps)` : ''}`
+                  : p.character || '';
+                return `
               <a href="/person/${p.id}" class="person-card">
                 <div class="poster-wrap">
                   <img src="${M.esc(M.profile(p.profile_path, 'w185'))}" alt="${M.esc(p.name)}" width="185" height="278" loading="lazy" class="poster-img" />
                 </div>
                 <div class="card-body">
                   <div class="card-title">${M.esc(p.name)}</div>
-                  <div class="card-sub">${M.esc(p.character || '')}</div>
+                  <div class="card-sub">${M.esc(role)}</div>
                 </div>
-              </a>`
-              )
+              </a>`;
+              })
               .join('')}
           </div>
         </div>
@@ -676,10 +741,7 @@
         <div class="container">
           <div class="section-head">
             <h2 class="section-title">Where to Watch</h2>
-            <div class="tabs" role="group" aria-label="Streaming region">
-              <button type="button" class="tab-btn" data-prov-region="ID">Indonesia (ID)</button>
-              <button type="button" class="tab-btn" data-prov-region="US">United States (US)</button>
-            </div>
+            <select id="prov-region-picker" class="select region-select-sm" aria-label="Streaming country"></select>
           </div>
           <div id="providers-box"></div>
         </div>
@@ -705,6 +767,7 @@
       ${renderVideosSection(d.videos)}
       ${renderGallerySection(d.images)}
       ${renderReviewsSection(d.reviews, d.title)}
+      ${renderCuratedListsSection(d.lists)}
       ${renderDeepMetadataAccordion(d, false)}
 
       ${
@@ -747,7 +810,7 @@
     bindWatchlistToggle(itemMeta);
     bindSynopsisTranslate('movie', d.id, d.title, d.overview || '');
     bindInteractiveMediaSections();
-    bindProviders(providers);
+    bindProviders(providers, 'movie');
   }
 
   async function renderTV(id, initialData) {
@@ -755,7 +818,7 @@
       initialData ||
       (await M.api(`tv/${id}`, {
         include_image_language: 'en,null',
-        append_to_response: 'credits,videos,similar,recommendations,watch/providers,content_ratings,keywords,reviews,images,external_ids,alternative_titles,translations,episode_groups',
+        append_to_response: 'credits,aggregate_credits,videos,similar,recommendations,watch/providers,content_ratings,keywords,reviews,images,external_ids,alternative_titles,translations,episode_groups,lists,screened_theatrically',
       }));
 
     const trailer = pickTrailer(d.videos);
@@ -818,10 +881,7 @@
         <div class="container">
           <div class="section-head">
             <h2 class="section-title">Where to Watch</h2>
-            <div class="tabs" role="group" aria-label="Streaming region">
-              <button type="button" class="tab-btn" data-prov-region="ID">Indonesia (ID)</button>
-              <button type="button" class="tab-btn" data-prov-region="US">United States (US)</button>
-            </div>
+            <select id="prov-region-picker" class="select region-select-sm" aria-label="Streaming country"></select>
           </div>
           <div id="providers-box"></div>
         </div>
@@ -851,10 +911,11 @@
           : ''
       }
 
-      ${renderCastSection(d.credits?.cast)}
+      ${renderCastSection(d.aggregate_credits?.cast?.length ? d.aggregate_credits.cast : d.credits?.cast, Boolean(d.aggregate_credits?.cast?.length))}
       ${renderVideosSection(d.videos)}
       ${renderGallerySection(d.images)}
       ${renderReviewsSection(d.reviews, d.name)}
+      ${renderCuratedListsSection(d.lists)}
       ${renderDeepMetadataAccordion(d, true)}
       ${renderRelated('Recommended Series', d.recommendations?.results, 'tv')}
       ${renderRelated('Similar TV Shows', d.similar?.results, 'tv')}
@@ -882,7 +943,7 @@
     bindWatchlistToggle(tvMeta);
     bindSynopsisTranslate('tv', d.id, d.name, d.overview || '');
     bindInteractiveMediaSections();
-    bindProviders(providers);
+    bindProviders(providers, 'tv');
 
     root.querySelectorAll('details[data-season-num]').forEach((details) => {
       details.addEventListener('toggle', async () => {
@@ -890,30 +951,42 @@
         const num = details.dataset.seasonNum;
         const body = details.querySelector('.season-body');
         try {
-          const sd = await M.api(`tv/${id}/season/${num}`);
+          const sd = await M.api(`tv/${id}/season/${num}`, { append_to_response: 'videos,images' });
           details.dataset.loaded = '1';
           const eps = sd.episodes || [];
+          const sVids = (sd.videos?.results || []).filter((v) => v.site === 'YouTube').slice(0, 3);
+          const sHeader = sVids.length
+            ? `<div class="btn-row mt-12 mb-16">${sVids
+                .map((v) => `<button type="button" class="btn btn-secondary btn-sm" data-yt-key="${M.esc(v.key)}" data-yt-title="${M.esc(v.name)}">▶ ${M.esc(v.type || 'Season Trailer')}: ${M.esc(v.name.slice(0, 36))}</button>`)
+                .join('')}</div>`
+            : '';
           if (!eps.length) {
-            body.innerHTML = '<p class="muted mt-12">No episodes listed for this season.</p>';
+            body.innerHTML = `${sHeader}<p class="muted mt-12">No episodes listed for this season.</p>`;
             return;
           }
-          body.innerHTML = eps
-            .map(
-              (ep) => `
-            <div class="episode-row">
-              <img src="${M.esc(ep.still_path ? `https://image.tmdb.org/t/p/w300${ep.still_path}` : '/placeholder-backdrop.svg')}" alt="" width="300" height="169" loading="lazy" class="episode-still" />
-              <div>
-                <div class="fw-700">E${ep.episode_number} · ${M.esc(ep.name)}</div>
-                <div class="card-sub">${M.esc(ep.air_date || 'TBA')}${ep.runtime ? ` · ${ep.runtime}m` : ''}${ep.vote_average ? ` · ★ ${ep.vote_average.toFixed(1)}` : ''}</div>
-                <p class="muted mt-12">${M.esc(ep.overview || 'No episode description.')}</p>
-                <details class="ep-extra" data-ep-season="${num}" data-ep-num="${ep.episode_number}">
-                  <summary class="ep-extra-sum">Guest Stars, Director &amp; Clips ▾</summary>
-                  <div class="ep-extra-body muted">Loading episode credits...</div>
-                </details>
-              </div>
-            </div>`
-            )
-            .join('');
+          body.innerHTML =
+            sHeader +
+            eps
+              .map(
+                (ep) => `
+              <div class="episode-row">
+                <img src="${M.esc(ep.still_path ? `https://image.tmdb.org/t/p/w300${ep.still_path}` : '/placeholder-backdrop.svg')}" alt="" width="300" height="169" loading="lazy" class="episode-still" />
+                <div>
+                  <div class="fw-700">E${ep.episode_number} · ${M.esc(ep.name)}</div>
+                  <div class="card-sub">${M.esc(ep.air_date || 'TBA')}${ep.runtime ? ` · ${ep.runtime}m` : ''}${ep.vote_average ? ` · ★ ${ep.vote_average.toFixed(1)}` : ''}</div>
+                  <p class="muted mt-12">${M.esc(ep.overview || 'No episode description.')}</p>
+                  <details class="ep-extra" data-ep-season="${num}" data-ep-num="${ep.episode_number}">
+                    <summary class="ep-extra-sum">Guest Stars, Stills &amp; Clips ▾</summary>
+                    <div class="ep-extra-body muted">Loading episode details...</div>
+                  </details>
+                </div>
+              </div>`
+              )
+              .join('');
+
+          body.querySelectorAll('[data-yt-key]').forEach((b) => {
+            b.addEventListener('click', () => M.openTrailer(b.dataset.ytKey, b.dataset.ytTitle));
+          });
 
           body.querySelectorAll('details[data-ep-num]').forEach((epDet) => {
             epDet.addEventListener('toggle', async () => {
@@ -922,15 +995,17 @@
               const eNum = epDet.dataset.epNum;
               const target = epDet.querySelector('.ep-extra-body');
               try {
-                const ed = await M.api(`tv/${id}/season/${sNum}/episode/${eNum}`, { append_to_response: 'credits,videos' });
+                const ed = await M.api(`tv/${id}/season/${sNum}/episode/${eNum}`, { append_to_response: 'credits,videos,images' });
                 epDet.dataset.loaded = '1';
                 const guests = (ed.guest_stars || ed.credits?.guest_stars || []).slice(0, 8);
                 const dirs = (ed.crew || ed.credits?.crew || []).filter((c) => c.job === 'Director');
                 const clip = (ed.videos?.results || []).find((v) => v.site === 'YouTube');
+                const stills = (ed.images?.stills || []).slice(0, 4);
                 target.innerHTML = `
                   ${dirs.length ? `<div class="mt-12"><strong>Directed by:</strong> ${dirs.map((x) => `<a href="/person/${x.id}" class="section-link">${M.esc(x.name)}</a>`).join(', ')}</div>` : ''}
                   ${guests.length ? `<div class="mt-12"><strong>Guest Stars:</strong> ${guests.map((g) => `<a href="/person/${g.id}" class="section-link">${M.esc(g.name)}</a>`).join(', ')}</div>` : '<div class="mt-12 muted">No guest stars listed.</div>'}
-                  ${clip ? `<div class="mt-12"><button type="button" class="btn btn-secondary btn-sm" data-yt-key="${M.esc(clip.key)}" data-yt-title="${M.esc(clip.name)}">▶ Play Episode Clip</button></div>` : ''}`;
+                  ${clip ? `<div class="mt-12"><button type="button" class="btn btn-secondary btn-sm" data-yt-key="${M.esc(clip.key)}" data-yt-title="${M.esc(clip.name)}">▶ Play Episode Clip</button></div>` : ''}
+                  ${stills.length ? `<div class="gallery-grid mt-12">${stills.map((st) => `<a href="https://image.tmdb.org/t/p/original${M.esc(st.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item"><img src="https://image.tmdb.org/t/p/w300${M.esc(st.file_path)}" alt="Episode still" loading="lazy" class="gallery-img" /></a>`).join('')}</div>` : ''}`;
                 target.querySelectorAll('[data-yt-key]').forEach((b) => {
                   b.addEventListener('click', () => M.openTrailer(b.dataset.ytKey, b.dataset.ytTitle));
                 });
@@ -950,26 +1025,40 @@
     const d =
       initialData ||
       (await M.api(`person/${id}`, { append_to_response: 'combined_credits,images,tagged_images,external_ids' }));
-    const castCredits = (d.combined_credits?.cast || [])
-      .filter((x) => x.media_type === 'movie' || x.media_type === 'tv')
-      .sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
-    const crewCredits = (d.combined_credits?.crew || [])
-      .filter((x) => x.media_type === 'movie' || x.media_type === 'tv')
-      .sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
 
     const dedup = (arr) => {
       const seen = new Set();
-      return arr.filter((x) => {
-        const key = `${x.media_type}-${x.id}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
+      return (arr || [])
+        .filter((x) => x.media_type === 'movie' || x.media_type === 'tv')
+        .filter((x) => {
+          const key = `${x.media_type}-${x.id}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
     };
-    const castList = dedup(castCredits);
-    const crewList = dedup(crewCredits);
+    const castList = dedup(d.combined_credits?.cast);
+    const crewList = dedup(d.combined_credits?.crew);
     const portraits = (d.images?.profiles || []).slice(0, 10);
     const tagged = (d.tagged_images?.results || []).slice(0, 8);
+
+    let activeTab = castList.length ? 'cast' : 'crew';
+    let activeSort = 'newest';
+
+    function sortCredits(arr, mode) {
+      const copy = arr.slice();
+      if (mode === 'popular') return copy.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+      if (mode === 'rating') return copy.sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
+      // Default: Newest release date first (items without a date go last)
+      return copy.sort((a, b) => {
+        const da = a.release_date || a.first_air_date || '';
+        const db = b.release_date || b.first_air_date || '';
+        if (!da && !db) return (b.popularity || 0) - (a.popularity || 0);
+        if (!da) return 1;
+        if (!db) return -1;
+        return db.localeCompare(da);
+      });
+    }
 
     root.innerHTML = `
       <div class="detail-reveal">
@@ -1022,33 +1111,49 @@
         <div class="container">
           <div class="section-head">
             <h2 class="section-title">Filmography</h2>
-            <div class="tabs" role="group" aria-label="Credit department">
-              <button type="button" class="tab-btn active" data-p-tab="cast">Acting (${castList.length})</button>
-              <button type="button" class="tab-btn" data-p-tab="crew">Crew (${crewList.length})</button>
+            <div class="person-controls">
+              <div class="tabs" role="group" aria-label="Credit department">
+                <button type="button" class="tab-btn ${activeTab === 'cast' ? 'active' : ''}" data-p-tab="cast">Acting (${castList.length})</button>
+                <button type="button" class="tab-btn ${activeTab === 'crew' ? 'active' : ''}" data-p-tab="crew">Crew (${crewList.length})</button>
+              </div>
+              <select id="person-sort" class="select region-select-sm" aria-label="Sort filmography">
+                <option value="newest" selected>Newest First</option>
+                <option value="popular">Most Popular</option>
+                <option value="rating">Highest Rated</option>
+              </select>
             </div>
           </div>
-          <div class="media-grid" id="person-credits-grid">
-            ${(castList.length ? castList : crewList).slice(0, 30).map((x) => M.cardHtml(x, x.media_type, true)).join('')}
-          </div>
+          <div class="media-grid" id="person-credits-grid"></div>
         </div>
       </section>
       </div>
     `;
 
     const grid = document.getElementById('person-credits-grid');
+    const sortSel = document.getElementById('person-sort');
+    const renderCredits = () => {
+      const list = sortCredits(activeTab === 'crew' ? crewList : castList, activeSort);
+      grid.innerHTML = list.length
+        ? list.slice(0, 40).map((x) => M.cardHtml(x, x.media_type, true)).join('')
+        : '<div class="status-box">No credits in this category.</div>';
+    };
+    renderCredits();
+
     root.querySelectorAll('[data-p-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        activeTab = btn.dataset.pTab;
         root.querySelectorAll('[data-p-tab]').forEach((b) => b.classList.toggle('active', b === btn));
-        const list = btn.dataset.pTab === 'crew' ? crewList : castList;
-        grid.innerHTML = list.length
-          ? list.slice(0, 30).map((x) => M.cardHtml(x, x.media_type, true)).join('')
-          : '<div class="status-box">No credits in this category.</div>';
+        renderCredits();
       });
+    });
+    sortSel?.addEventListener('change', () => {
+      activeSort = sortSel.value;
+      renderCredits();
     });
   }
 
   async function renderCollection(id, initialData) {
-    const d = initialData || (await M.api(`collection/${id}`));
+    const d = initialData || (await M.api(`collection/${id}`, { include_image_language: 'en,null', append_to_response: 'images' }));
     const parts = (d.parts || []).slice().sort((a, b) => (a.release_date || '9999').localeCompare(b.release_date || '9999'));
     root.innerHTML = `
       <div class="detail-reveal">
@@ -1071,15 +1176,19 @@
           </div>
         </div>
       </section>
+      ${renderGallerySection(d.images)}
       </div>
     `;
+    bindInteractiveMediaSections();
   }
 
   async function renderCompany(id, initialData) {
     const [d, moviesRes] = await Promise.all([
-      initialData ? Promise.resolve(initialData) : M.api(`company/${id}`),
+      initialData ? Promise.resolve(initialData) : M.api(`company/${id}`, { append_to_response: 'images,alternative_names' }),
       M.api('discover/movie', { with_companies: id, sort_by: 'popularity.desc', page: 1 }),
     ]);
+    const altNames = (d.alternative_names?.results || []).map((a) => a.name).filter(Boolean);
+    const logos = (d.images?.logos || []).slice(0, 6);
 
     root.innerHTML = `
       <div class="detail-reveal">
@@ -1094,9 +1203,20 @@
                 ${d.origin_country ? `<span>Country: ${M.esc(d.origin_country)}</span>` : ''}
               </div>
               ${d.description ? `<p class="overview">${M.esc(d.description)}</p>` : ''}
+              ${altNames.length ? `<div class="card-sub">Also known as: ${M.esc(altNames.slice(0, 6).join(', '))}</div>` : ''}
             </div>
             ${d.logo_path ? `<img src="https://image.tmdb.org/t/p/w300${M.esc(d.logo_path)}" alt="${M.esc(d.name)}" class="company-logo" />` : ''}
           </div>
+          ${
+            logos.length > 1
+              ? `<div class="gallery-grid gallery-logos mb-16">${logos
+                  .map(
+                    (l) =>
+                      `<a href="https://image.tmdb.org/t/p/original${M.esc(l.file_path)}" target="_blank" rel="noopener noreferrer" class="gallery-item gallery-logo-box"><img src="https://image.tmdb.org/t/p/w300${M.esc(l.file_path)}" alt="${M.esc(d.name)} logo" loading="lazy" class="gallery-logo-img" /></a>`
+                  )
+                  .join('')}</div>`
+              : ''
+          }
           <div class="section-head"><h2 class="section-title">Popular Movies by ${M.esc(d.name)}</h2></div>
           <div class="media-grid">
             ${(moviesRes.results || []).map((x) => M.cardHtml(x, 'movie', false)).join('')}
@@ -1107,8 +1227,46 @@
     `;
   }
 
+  async function renderList(id, initialData) {
+    const d = initialData || (await M.api(`list/${id}`));
+    const items = d.items || [];
+    root.innerHTML = `
+      <div class="detail-reveal">
+      <section class="section">
+        <div class="container">
+          <div class="collection-banner mb-16">
+            <div>
+              <span class="pill">Community Curated List · ${items.length} Titles</span>
+              <h1 class="detail-title mt-12">${M.esc(d.name || `List #${id}`)}</h1>
+              <div class="facts">
+                ${d.created_by ? `<span>Curated by ${M.esc(d.created_by)}</span>` : ''}
+                <span>♥ ${Number(d.favorite_count || 0).toLocaleString()} favorites</span>
+              </div>
+              ${d.description ? `<p class="overview">${M.esc(d.description)}</p>` : ''}
+            </div>
+          </div>
+          <div class="media-grid">
+            ${items.length ? items.map((x) => M.cardHtml(x, x.media_type || 'movie', true)).join('') : '<div class="status-box">No items in this list.</div>'}
+          </div>
+        </div>
+      </section>
+      </div>
+    `;
+  }
+
+  function syncDetailPager(pager, prevBtn, nextBtn, pageInfo, page, rawTotal, count) {
+    const total = count === 0 ? page : Math.min(Math.max(rawTotal || 1, 1), 500);
+    const hasMore = count > 0 && page < total && count >= 18;
+    if (pager) pager.hidden = (count === 0 && page === 1) || (page === 1 && !hasMore);
+    if (pageInfo) pageInfo.textContent = count === 0 ? `Page ${page}` : `Page ${page} of ${total}`;
+    if (prevBtn) prevBtn.disabled = page <= 1;
+    if (nextBtn) nextBtn.disabled = !hasMore;
+    return total;
+  }
+
   async function renderNetwork(id, initialData) {
-    const d = initialData || (await M.api(`network/${id}`));
+    const d = initialData || (await M.api(`network/${id}`, { append_to_response: 'images,alternative_names' }));
+    const altNames = (d.alternative_names?.results || []).map((a) => a.name).filter(Boolean);
     let sort = 'popularity.desc';
     let page = 1;
     let totalPages = 500;
@@ -1125,6 +1283,7 @@
                 ${d.headquarters ? `<span>HQ: ${M.esc(d.headquarters)}</span>` : ''}
                 ${d.origin_country ? `<span>Country: ${M.esc(d.origin_country)}</span>` : ''}
               </div>
+              ${altNames.length ? `<div class="card-sub">Also known as: ${M.esc(altNames.slice(0, 6).join(', '))}</div>` : ''}
             </div>
             ${d.logo_path ? `<img src="https://image.tmdb.org/t/p/w300${M.esc(d.logo_path)}" alt="${M.esc(d.name)}" class="company-logo" />` : ''}
           </div>
@@ -1132,7 +1291,7 @@
           <div class="catalog-layout">
             <div class="catalog-main">
               <div class="media-grid" id="net-grid">${M.skeletonCards(10)}</div>
-              <div class="pagination">
+              <div class="pagination" id="net-pager">
                 <button type="button" class="btn btn-secondary" id="net-prev" disabled>← Previous</button>
                 <span class="page-info" id="net-page-info">Page 1</span>
                 <button type="button" class="btn btn-secondary" id="net-next">Next →</button>
@@ -1158,6 +1317,7 @@
     `;
 
     const grid = document.getElementById('net-grid');
+    const pager = document.getElementById('net-pager');
     const sortEl = document.getElementById('net-sort');
     const prevBtn = document.getElementById('net-prev');
     const nextBtn = document.getElementById('net-next');
@@ -1169,11 +1329,8 @@
       if (sort === 'vote_average.desc') params['vote_count.gte'] = 500;
       const res = await M.api('discover/tv', params);
       const items = res.results || [];
-      totalPages = Math.min(res.total_pages || 1, 500);
       grid.innerHTML = items.length ? items.map((x) => M.cardHtml(x, 'tv', false)).join('') : '<div class="status-box">No shows found.</div>';
-      pageInfo.textContent = `Page ${page} of ${totalPages}`;
-      prevBtn.disabled = page <= 1;
-      nextBtn.disabled = page >= totalPages;
+      totalPages = syncDetailPager(pager, prevBtn, nextBtn, pageInfo, page, res.total_pages, items.length);
     }
 
     sortEl?.addEventListener('change', () => { sort = sortEl.value; page = 1; load(); });
@@ -1207,7 +1364,7 @@
           <div class="catalog-layout">
             <div class="catalog-main">
               <div class="media-grid" id="kw-grid">${M.skeletonCards(10)}</div>
-              <div class="pagination">
+              <div class="pagination" id="kw-pager">
                 <button type="button" class="btn btn-secondary" id="kw-prev" disabled>← Previous</button>
                 <span class="page-info" id="kw-page-info">Page 1</span>
                 <button type="button" class="btn btn-secondary" id="kw-next">Next →</button>
@@ -1232,6 +1389,7 @@
     `;
 
     const grid = document.getElementById('kw-grid');
+    const pager = document.getElementById('kw-pager');
     const sortEl = document.getElementById('kw-sort');
     const prevBtn = document.getElementById('kw-prev');
     const nextBtn = document.getElementById('kw-next');
@@ -1243,11 +1401,8 @@
       if (sort === 'vote_average.desc') params['vote_count.gte'] = type === 'tv' ? 200 : 500;
       const res = await M.api(`discover/${type}`, params);
       const items = res.results || [];
-      totalPages = Math.min(res.total_pages || 1, 500);
       grid.innerHTML = items.length ? items.map((x) => M.cardHtml(x, type, false)).join('') : '<div class="status-box">No titles tagged with this keyword.</div>';
-      pageInfo.textContent = `Page ${page} of ${totalPages}`;
-      prevBtn.disabled = page <= 1;
-      nextBtn.disabled = page >= totalPages;
+      totalPages = syncDetailPager(pager, prevBtn, nextBtn, pageInfo, page, res.total_pages, items.length);
     }
 
     root.querySelectorAll('[data-kw-type]').forEach((btn) => {
@@ -1289,7 +1444,7 @@
           <div class="catalog-layout">
             <div class="catalog-main">
               <div class="media-grid" id="genre-grid"><div class="status-box">Loading titles...</div></div>
-              <div class="pagination">
+              <div class="pagination" id="g-pager">
                 <button type="button" class="btn btn-secondary" id="g-prev" disabled>← Previous</button>
                 <span class="page-info" id="g-page-info">Page 1</span>
                 <button type="button" class="btn btn-secondary" id="g-next">Next →</button>
@@ -1313,6 +1468,7 @@
     `;
 
     const grid = document.getElementById('genre-grid');
+    const pager = document.getElementById('g-pager');
     const sortEl = document.getElementById('genre-sort');
     const prevBtn = document.getElementById('g-prev');
     const nextBtn = document.getElementById('g-next');
@@ -1324,13 +1480,10 @@
       if (sort === 'vote_average.desc') params['vote_count.gte'] = type === 'tv' ? 500 : 1000;
       const data = await M.api(`discover/${type}`, params);
       const items = data.results || [];
-      totalPages = Math.min(data.total_pages || 1, 500);
       grid.innerHTML = items.length
         ? items.map((x) => M.cardHtml(x, type, false)).join('')
         : '<div class="status-box">No titles found for this genre.</div>';
-      pageInfo.textContent = `Page ${page} of ${totalPages}`;
-      prevBtn.disabled = page <= 1;
-      nextBtn.disabled = page >= totalPages;
+      totalPages = syncDetailPager(pager, prevBtn, nextBtn, pageInfo, page, data.total_pages, items.length);
     }
 
     root.querySelectorAll('[data-g-type]').forEach((btn) => {
@@ -1362,6 +1515,7 @@
       else if (kind === 'company') await renderCompany(id, initial?.data);
       else if (kind === 'network') await renderNetwork(id, initial?.data);
       else if (kind === 'keyword') await renderKeyword(id, initial?.data);
+      else if (kind === 'list') await renderList(id, initial?.data);
       else if (kind === 'genre') await renderGenre(id, initial?.data);
     } catch {
       root.innerHTML = '<section class="section"><div class="container"><div class="status-box">Failed to load details from TMDB. Please try again.</div></div></section>';

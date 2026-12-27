@@ -120,7 +120,7 @@ const years = Array.from({ length: 75 }, (_, i) => currentYear - i);
             </div>
 
             <div class="field">
-              <label for="tr-genre">Genre</label>
+              <label for="tr-genre">Include Genre</label>
               <select id="tr-genre" class="select">
                 <option value="">All Genres</option>
                 {movieGenres.map((g) => <option value={g.id}>{g.name}</option>)}
@@ -128,11 +128,28 @@ const years = Array.from({ length: 75 }, (_, i) => currentYear - i);
             </div>
 
             <div class="field">
-              <label for="tr-year">Release Year</label>
-              <select id="tr-year" class="select">
-                <option value="">All Time</option>
-                {years.map((y) => <option value={y}>{y}</option>)}
+              <label for="tr-exclude-genre">Exclude Genre</label>
+              <select id="tr-exclude-genre" class="select">
+                <option value="">None Excluded</option>
+                {movieGenres.map((g) => <option value={g.id}>Without {g.name}</option>)}
               </select>
+            </div>
+
+            <div class="field">
+              <label>Release Era &amp; Years</label>
+              <div class="pill-group" data-tr-decade-group>
+                <button type="button" class="filter-pill active" data-tr-decade="">All Time</button>
+                <button type="button" class="filter-pill" data-tr-decade="2020-2029">2020s</button>
+                <button type="button" class="filter-pill" data-tr-decade="2010-2019">2010s</button>
+                <button type="button" class="filter-pill" data-tr-decade="2000-2009">2000s</button>
+                <button type="button" class="filter-pill" data-tr-decade="1990-1999">90s</button>
+                <button type="button" class="filter-pill" data-tr-decade="1900-1989">Classic</button>
+              </div>
+              <div class="year-range-row">
+                <input type="number" id="tr-year-from" class="input year-input" placeholder="From" min="1900" max={currentYear + 2} aria-label="From year" />
+                <span class="muted">–</span>
+                <input type="number" id="tr-year-to" class="input year-input" placeholder="To" min="1900" max={currentYear + 2} aria-label="To year" />
+              </div>
             </div>
 
             <div class="sidebar-note">

@@ -60,6 +60,8 @@ const requiredFiles = [
   'robots.txt',
   'sitemap-index.xml',
   'favicon.svg',
+  'icon-192.png',
+  'icon-512.png',
   'js/app.js',
   'js/pages.js',
   'js/detail.js',

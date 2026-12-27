@@ -44,12 +44,12 @@ const genres = genresRes?.genres || [];
 const homeJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
-  name: 'Movie FarkhanMaul',
-  alternateName: ['Movie DB', 'FarkhanMaul Movie', 'movie.farkhanmaul.id'],
+  name: 'MovieDB by FarkhanMaul',
+  alternateName: ['MovieDB', 'Movie FarkhanMaul', 'FarkhanMaul Movie', 'movie.farkhanmaul.id'],
   url: 'https://movie.farkhanmaul.id/',
-  inLanguage: ['en', 'id'],
+  inLanguage: 'en',
   description:
-    'Rekomendasi film & series tanpa iklan: trending harian, ranking rating tertinggi (5.000+ vote), filter custom lengkap (genre, era, durasi, streaming Indonesia), dan Cinema Wrapped.',
+    'Fast, ad-free movie & TV database: daily trending picks, verified 5,000+ vote top-rated rankings, custom filters (genre, era, runtime, streaming) & Cinema Wrapped.',
   publisher: {
     '@type': 'Person',
     name: 'Farkhan Maulana',
@@ -64,8 +64,8 @@ const homeJsonLd = {
 ---
 
 <BaseLayout
-  title="Movie FarkhanMaul — Rekomendasi Film Trending & Filter Lengkap"
-  description="Cari rekomendasi film & series tanpa iklan: trending hari ini, top rated 5.000+ vote, filter lengkap (genre, tahun, durasi, rating, streaming ID) & Wrapped."
+  title="MovieDB by FarkhanMaul — Trending Movies & Custom Filters"
+  description="Ad-free movie & TV database: daily trending titles, 5,000+ vote top-rated rankings, custom filters (genre, era, runtime, streaming) & Cinema Wrapped."
   pageScript="/js/pages.js"
   jsonLd={homeJsonLd}
 >
@@ -83,7 +83,6 @@ const homeJsonLd = {
           alt=""
           width="780"
           height="439"
-          fetchpriority="high"
           decoding="async"
           class="hero-bg"
         />
@@ -99,9 +98,12 @@ const homeJsonLd = {
             <p class="hero-overview">{hero.overview}</p>
             <div class="btn-row">
               <a href={mediaHref(hero)} class="btn btn-primary">Explore Details</a>
+            </div>
+            <div class="personal-actions-row" aria-label="Personal local tools">
+              <span class="personal-label">Saved locally</span>
               <button
                 type="button"
-                class="btn btn-secondary"
+                class="btn-personal"
                 data-quick-wrap={JSON.stringify({
                   id: hero.id,
                   media_type: hero.media_type === 'tv' ? 'tv' : 'movie',
@@ -142,7 +144,7 @@ const homeJsonLd = {
   <section class="seo-intro-bar" aria-label="Platform discovery highlights">
     <div class="container seo-intro-inner">
       <p class="seo-intro-copy">
-        <strong>Movie FarkhanMaul</strong> — fast, ad-free movie &amp; TV recommendations by daily <strong>trending</strong>, verified <strong>top ratings (5,000+ votes)</strong>, and <strong>custom filters</strong> (genre, decade, runtime, language &amp; Indonesia streaming).
+        <strong>MovieDB by FarkhanMaul</strong> — fast, ad-free movie &amp; TV discovery by daily <strong>trending</strong>, verified <strong>top ratings (5,000+ votes)</strong>, and <strong>custom filters</strong> (genre, decade, runtime, language &amp; streaming).
       </p>
       <div class="seo-intro-links">
         <a href="/movies/" class="seo-pill-link">Custom Filter Movies →</a>

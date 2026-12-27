@@ -1,6 +1,19 @@
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const SITE = 'https://movie.farkhanmaul.id';
 
+function breadcrumbJsonLd(items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map(([name, item], i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name,
+      ...(item ? { item } : {}),
+    })),
+  };
+}
+
 const ROUTE_SPECS = [
   {
     regex: /^\/movie\/(\d+)\/?$/,
@@ -14,14 +27,15 @@ const ROUTE_SPECS = [
         h1: d.title || 'Movie',
         overview: d.overview || '',
         preloadPoster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : '',
-        title: `${d.title || 'Movie'}${year}${rating} — Movie DB`,
-        description: (d.overview || `Details, cast, trailer, and streaming providers for ${d.title || 'this movie'}.`).slice(0, 158),
+        title: `${d.title || 'Movie'}${year}${rating} | MovieDB`,
+        description: (d.overview || `Details, cast, trailer, box office, and streaming providers for ${d.title || 'this movie'}.`).slice(0, 155),
         image: d.backdrop_path
           ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`
           : d.poster_path
             ? `https://image.tmdb.org/t/p/w500${d.poster_path}`
             : `${SITE}/og-default.png`,
         canonical: `${SITE}/movie/${id}`,
+        breadcrumbs: breadcrumbJsonLd([['Home', `${SITE}/`], ['Movies', `${SITE}/movies/`], [d.title || 'Movie', `${SITE}/movie/${id}`]]),
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'Movie',
@@ -55,14 +69,15 @@ const ROUTE_SPECS = [
         h1: d.name || 'TV Series',
         overview: d.overview || '',
         preloadPoster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : '',
-        title: `${d.name || 'TV Series'}${year}${rating} — Movie DB`,
-        description: (d.overview || `Seasons, episodes, cast, and streaming availability for ${d.name || 'this TV series'}.`).slice(0, 158),
+        title: `${d.name || 'TV Series'}${year}${rating} | MovieDB`,
+        description: (d.overview || `Seasons, episodes, cast, and streaming availability for ${d.name || 'this TV series'}.`).slice(0, 155),
         image: d.backdrop_path
           ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`
           : d.poster_path
             ? `https://image.tmdb.org/t/p/w500${d.poster_path}`
             : `${SITE}/og-default.png`,
         canonical: `${SITE}/tv/${id}`,
+        breadcrumbs: breadcrumbJsonLd([['Home', `${SITE}/`], ['TV Shows', `${SITE}/tv/`], [d.name || 'TV Series', `${SITE}/tv/${id}`]]),
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'TVSeries',
@@ -82,10 +97,14 @@ const ROUTE_SPECS = [
     shell: '/person/shell/',
     tmdb: (id) => `person/${id}?language=en-US&append_to_response=combined_credits,images,tagged_images,external_ids,translations`,
     meta: (d, id) => ({
-      title: `${d.name || 'Person'} — Filmography & Credits | Movie DB`,
-      description: (d.biography || `Explore movies, TV shows, and credits for ${d.name || 'this person'}.`).slice(0, 160),
+      h1: d.name || 'Person',
+      overview: (d.biography || '').slice(0, 320),
+      preloadPoster: d.profile_path ? `https://image.tmdb.org/t/p/w342${d.profile_path}` : '',
+      title: `${d.name || 'Person'} — Filmography & Credits | MovieDB`,
+      description: (d.biography || `Explore movies, TV shows, photos, and full credits for ${d.name || 'this person'}.`).slice(0, 155),
       image: d.profile_path ? `https://image.tmdb.org/t/p/w500${d.profile_path}` : `${SITE}/og-default.png`,
       canonical: `${SITE}/person/${id}`,
+      breadcrumbs: breadcrumbJsonLd([['Home', `${SITE}/`], ['People', `${SITE}/people/`], [d.name || 'Person', `${SITE}/person/${id}`]]),
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'Person',
@@ -101,12 +120,23 @@ const ROUTE_SPECS = [
     shell: '/collection/shell/',
     tmdb: (id) => `collection/${id}?language=en-US&include_image_language=en,null&append_to_response=images`,
     meta: (d, id) => ({
-      title: `${d.name || 'Collection'} — Franchise Guide | Movie DB`,
-      description: (d.overview || `Browse all movies in ${d.name || 'this collection'}.`).slice(0, 160),
+      h1: d.name || 'Collection',
+      overview: d.overview || '',
+      preloadPoster: d.poster_path ? `https://image.tmdb.org/t/p/w342${d.poster_path}` : '',
+      title: `${d.name || 'Collection'} — Franchise Guide | MovieDB`,
+      description: (d.overview || `Browse all movies in ${d.name || 'this franchise'} in chronological order with runtime and box office totals.`).slice(0, 155),
       image: d.backdrop_path
         ? `https://image.tmdb.org/t/p/w1280${d.backdrop_path}`
         : `${SITE}/og-default.png`,
       canonical: `${SITE}/collection/${id}`,
+      breadcrumbs: breadcrumbJsonLd([['Home', `${SITE}/`], ['Movies', `${SITE}/movies/`], [d.name || 'Collection', `${SITE}/collection/${id}`]]),
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: d.name,
+        description: d.overview || undefined,
+        url: `${SITE}/collection/${id}`,
+      },
     }),
   },
   {
@@ -114,10 +144,13 @@ const ROUTE_SPECS = [
     shell: '/company/shell/',
     tmdb: (id) => `company/${id}?append_to_response=images,alternative_names`,
     meta: (d, id) => ({
-      title: `${d.name || 'Production Studio'} — Movies | Movie DB`,
-      description: `Discover top movies produced by ${d.name || 'this studio'}${d.origin_country ? ` (${d.origin_country})` : ''}.`,
+      h1: d.name || 'Production Studio',
+      overview: d.description || '',
+      title: `${d.name || 'Production Studio'} — Movies | MovieDB`,
+      description: `Discover top movies produced by ${d.name || 'this studio'}${d.origin_country ? ` (${d.origin_country})` : ''} on MovieDB.`,
       image: d.logo_path ? `https://image.tmdb.org/t/p/w500${d.logo_path}` : `${SITE}/og-default.png`,
       canonical: `${SITE}/company/${id}`,
+      breadcrumbs: breadcrumbJsonLd([['Home', `${SITE}/`], ['Movies', `${SITE}/movies/`], [d.name || 'Studio', `${SITE}/company/${id}`]]),
     }),
   },
   {
@@ -125,10 +158,12 @@ const ROUTE_SPECS = [
     shell: '/network/shell/',
     tmdb: (id) => `network/${id}?append_to_response=images,alternative_names`,
     meta: (d, id) => ({
-      title: `${d.name || 'TV Network'} — Original Series | Movie DB`,
-      description: `Browse top TV shows and originals airing on ${d.name || 'this network'}.`,
+      h1: d.name || 'TV Network',
+      title: `${d.name || 'TV Network'} — Original Series | MovieDB`,
+      description: `Browse top TV shows and original series airing on ${d.name || 'this network'} on MovieDB.`,
       image: d.logo_path ? `https://image.tmdb.org/t/p/w500${d.logo_path}` : `${SITE}/og-default.png`,
       canonical: `${SITE}/network/${id}`,
+      breadcrumbs: breadcrumbJsonLd([['Home', `${SITE}/`], ['TV Shows', `${SITE}/tv/`], [d.name || 'Network', `${SITE}/network/${id}`]]),
     }),
   },
   {
@@ -136,10 +171,12 @@ const ROUTE_SPECS = [
     shell: '/keyword/shell/',
     tmdb: (id) => `keyword/${id}`,
     meta: (d, id) => ({
-      title: `#${d.name || 'Topic'} — Movies & TV Shows | Movie DB`,
-      description: `Explore movies and TV series tagged with "${d.name || 'this topic'}" on movie.farkhanmaul.id.`,
+      h1: `#${d.name || 'Topic'}`,
+      title: `#${d.name || 'Topic'} — Movies & TV Shows | MovieDB`,
+      description: `Explore movies and TV series tagged with "${d.name || 'this topic'}" on MovieDB by FarkhanMaul.`,
       image: `${SITE}/og-default.png`,
       canonical: `${SITE}/keyword/${id}`,
+      breadcrumbs: breadcrumbJsonLd([['Home', `${SITE}/`], ['Movies', `${SITE}/movies/`], [`#${d.name || 'Topic'}`, `${SITE}/keyword/${id}`]]),
     }),
   },
   {
@@ -147,10 +184,13 @@ const ROUTE_SPECS = [
     shell: '/list/shell/',
     tmdb: (id) => `list/${id}?language=en-US`,
     meta: (d, id) => ({
-      title: `${d.name || 'Curated List'} — Community List | Movie DB`,
-      description: (d.description || `Browse movies curated in ${d.name || 'this TMDB list'}.`).slice(0, 160),
+      h1: d.name || `List #${id}`,
+      overview: d.description || '',
+      title: `${d.name || 'Curated List'} — Community List | MovieDB`,
+      description: (d.description || `Browse movies curated in ${d.name || 'this community list'} on MovieDB.`).slice(0, 155),
       image: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : `${SITE}/og-default.png`,
       canonical: `${SITE}/list/${id}`,
+      breadcrumbs: breadcrumbJsonLd([['Home', `${SITE}/`], ['Movies', `${SITE}/movies/`], [d.name || 'List', `${SITE}/list/${id}`]]),
     }),
   },
   {
@@ -158,10 +198,12 @@ const ROUTE_SPECS = [
     shell: '/credit/shell/',
     tmdb: (id) => `credit/${id}`,
     meta: (d, id) => ({
-      title: `${d.person?.name || 'Credit'} in ${d.media?.title || d.media?.name || 'Title'} — Movie DB`,
-      description: `${d.job || d.department || 'Credit'} details for ${d.person?.name || 'talent'}.`,
+      h1: d.person?.name || 'Credit',
+      title: `${d.person?.name || 'Credit'} in ${d.media?.title || d.media?.name || 'Title'} | MovieDB`,
+      description: `${d.job || d.department || 'Credit'} details for ${d.person?.name || 'talent'} on MovieDB.`,
       image: d.person?.profile_path ? `https://image.tmdb.org/t/p/w500${d.person.profile_path}` : `${SITE}/og-default.png`,
       canonical: `${SITE}/credit/${id}`,
+      breadcrumbs: breadcrumbJsonLd([['Home', `${SITE}/`], ['People', `${SITE}/people/`], [d.person?.name || 'Credit', `${SITE}/credit/${id}`]]),
     }),
   },
   {
@@ -172,10 +214,12 @@ const ROUTE_SPECS = [
       const found = (d.genres || []).find((g) => String(g.id) === String(id));
       const name = found?.name || `Genre #${id}`;
       return {
-        title: `${name} Movies & TV Shows — Movie DB`,
-        description: `Explore popular and top-rated ${name} movies and TV series on movie.farkhanmaul.id.`,
+        h1: name,
+        title: `${name} Movies & TV Shows | MovieDB`,
+        description: `Explore popular and top-rated ${name} movies and TV series with verified TMDB ratings on MovieDB.`,
         image: `${SITE}/og-default.png`,
         canonical: `${SITE}/genre/${id}`,
+        breadcrumbs: breadcrumbJsonLd([['Home', `${SITE}/`], ['Genres', `${SITE}/genres/`], [name, `${SITE}/genre/${id}`]]),
       };
     },
   },
@@ -416,6 +460,12 @@ function trimSsrPayload(data) {
           if (meta.jsonLd) {
             el.append(
               `<script type="application/ld+json">${safeJsonForScript(meta.jsonLd)}</script>`,
+              { html: true }
+            );
+          }
+          if (meta.breadcrumbs) {
+            el.append(
+              `<script type="application/ld+json">${safeJsonForScript(meta.breadcrumbs)}</script>`,
               { html: true }
             );
           }

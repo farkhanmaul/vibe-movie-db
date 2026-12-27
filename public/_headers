@@ -19,3 +19,6 @@
 
 /placeholder-*.svg
   Cache-Control: public, max-age=2592000, immutable
+
+/images/*
+  Cache-Control: public, max-age=2592000, immutable

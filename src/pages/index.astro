@@ -44,9 +44,17 @@ const genres = genresRes?.genres || [];
 const homeJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
-  name: 'Movie DB',
+  name: 'Movie FarkhanMaul',
+  alternateName: ['Movie DB', 'FarkhanMaul Movie', 'movie.farkhanmaul.id'],
   url: 'https://movie.farkhanmaul.id/',
-  description: 'Ad-free movie & TV discovery, verified top-rated rankings, Indonesia streaming filters, and Cinema Wrapped.',
+  inLanguage: ['en', 'id'],
+  description:
+    'Rekomendasi film & series tanpa iklan: trending harian, ranking rating tertinggi (5.000+ vote), filter custom lengkap (genre, era, durasi, streaming Indonesia), dan Cinema Wrapped.',
+  publisher: {
+    '@type': 'Person',
+    name: 'Farkhan Maulana',
+    url: 'https://farkhanmaul.id/',
+  },
   potentialAction: {
     '@type': 'SearchAction',
     target: 'https://movie.farkhanmaul.id/search/?q={search_term_string}',
@@ -56,8 +64,8 @@ const homeJsonLd = {
 ---
 
 <BaseLayout
-  title="Movie DB — Fast, Ad-Free Movie & TV Discovery"
-  description="Explore trending movies, TV shows, top-rated classics, trailers, Indonesia streaming providers, and Spotify-style Cinema Wrapped."
+  title="Movie FarkhanMaul — Rekomendasi Film Trending & Filter Lengkap"
+  description="Cari rekomendasi film & series tanpa iklan: trending hari ini, top rated 5.000+ vote, filter lengkap (genre, tahun, durasi, rating, streaming ID) & Wrapped."
   pageScript="/js/pages.js"
   jsonLd={homeJsonLd}
 >
@@ -130,6 +138,19 @@ const homeJsonLd = {
       </section>
     )
   }
+
+  <section class="seo-intro-bar" aria-label="Platform discovery highlights">
+    <div class="container seo-intro-inner">
+      <p class="seo-intro-copy">
+        <strong>Movie FarkhanMaul</strong> — fast, ad-free movie &amp; TV recommendations by daily <strong>trending</strong>, verified <strong>top ratings (5,000+ votes)</strong>, and <strong>custom filters</strong> (genre, decade, runtime, language &amp; Indonesia streaming).
+      </p>
+      <div class="seo-intro-links">
+        <a href="/movies/" class="seo-pill-link">Custom Filter Movies →</a>
+        <a href="/top-rated/" class="seo-pill-link">Top Rated Leaderboard →</a>
+        <a href="/tv/" class="seo-pill-link">Browse TV Shows →</a>
+      </div>
+    </div>
+  </section>
 
   <section class="section">
     <div class="container">

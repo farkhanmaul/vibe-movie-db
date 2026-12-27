@@ -77,15 +77,33 @@ const archetypes = [
           </p>
         </div>
 
-        <div class="wrapped-switcher" role="tablist" aria-label="Choose Wrapped mode">
+        <div class="wrapped-switcher wrapped-switcher-3" role="tablist" aria-label="Choose Wrapped mode">
           <button type="button" class="switch-pill active" id="tab-farkhan" role="tab" aria-selected="true">
-            🏆 Farkhan's Deck
+            🏆 Farkhan's
           </button>
           <button type="button" class="switch-pill switch-pill-cta" id="tab-custom" role="tab" aria-selected="false">
             ✨ Build Yours
           </button>
+          <button type="button" class="switch-pill" id="tab-watchlist" role="tab" aria-selected="false">
+            🔖 Watchlist
+          </button>
         </div>
       </header>
+
+      <!-- Watchlist Panel ("Want to Watch" separate from Watched) -->
+      <section class="builder-studio" id="watchlist-panel" hidden aria-label="Your Want to Watch List">
+        <div class="builder-head">
+          <div>
+            <span class="wrapped-eyebrow">🔖 WANT TO WATCH · SAVED LOCALLY</span>
+            <h2 class="builder-title" id="wl-heading">Your Watchlist</h2>
+            <p class="muted builder-desc">Bookmark any movie or TV show from detail pages. Once you watch it, move it straight to your Wrapped!</p>
+          </div>
+          <div class="builder-head-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="clear-watchlist-btn">Clear All</button>
+          </div>
+        </div>
+        <div class="media-grid wrapped-media-grid" id="wl-grid"></div>
+      </section>
 
       <!-- Custom Builder Studio (Zero Login + AI Smart Sort + 1-Tap Samples) -->
       <section class="builder-studio" id="builder-box" hidden aria-label="Build your personal Cinema Wrapped">

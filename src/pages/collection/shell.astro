@@ -3,14 +3,19 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="Movie Collection — Movie DB"
-  description="Browse all movies in this franchise collection."
+  title="Collection Details — Movie DB"
+  description="Explore all movies in this franchise collection in chronological order."
   pageScript="/js/detail.js"
 >
   <div id="detail-root" data-detail-kind="collection">
-    <section class="section">
-      <div class="container">
-        <div class="status-box">Loading collection...</div>
+    <section class="detail-hero">
+      <div class="container detail-grid" aria-busy="true">
+        <div class="skel skel-detail-poster"></div>
+        <div class="skel-detail-col">
+          <div class="skel skel-h1"></div>
+          <div class="skel skel-line"></div>
+          <div class="skel skel-para"></div>
+        </div>
       </div>
     </section>
   </div>

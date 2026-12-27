@@ -13,26 +13,112 @@ const [movieGenresRes, tvGenresRes] = await Promise.all([
 
 const movieGenres = movieGenresRes?.genres || [];
 const tvGenres = tvGenresRes?.genres || [];
+
+const icons: Record<string, string> = {
+  Action: '💥',
+  'Action & Adventure': '⚔️',
+  Adventure: '🧭',
+  Animation: '🎨',
+  Comedy: '😄',
+  Crime: '🕵️',
+  Documentary: '🎥',
+  Drama: '🎭',
+  Family: '👨‍👩‍👧',
+  Fantasy: '🐉',
+  History: '📜',
+  Horror: '👻',
+  Kids: '🎈',
+  Music: '🎵',
+  Mystery: '🔍',
+  News: '🗞️',
+  Reality: '📺',
+  Romance: '💘',
+  'Science Fiction': '🚀',
+  'Sci-Fi & Fantasy': '🌌',
+  Soap: '🫧',
+  Talk: '🎙️',
+  Thriller: '⚡',
+  'TV Movie': '📽️',
+  War: '🪖',
+  'War & Politics': '🏛️',
+  Western: '🤠',
+};
 ---
 
 <BaseLayout
-  title="Browse Movie & TV Genres | Movie DB"
-  description="Explore all official TMDB movie and TV genres from Action and Sci-Fi to Documentary and Animation."
+  title="Browse Genres — Movies & TV Shows | Movie DB"
+  description="Explore all official TMDB movie and TV show genres with quick filtering and direct discovery."
+  pageScript="/js/pages.js"
 >
-  <section class="section">
+  <section class="section" data-page="genres">
     <div class="container">
       <div class="section-head">
-        <h1 class="section-title">Movie Genres</h1>
-      </div>
-      <div class="chip-list mb-16">
-        {movieGenres.map((g) => <a href={`/genre/${g.id}?type=movie`} class="chip">{g.name}</a>)}
+        <div>
+          <h1 class="section-title">Browse Genres</h1>
+          <p class="card-sub">Pick any genre to explore top movies and TV series, or filter instantly on the right</p>
+        </div>
+        <div class="tabs" role="group" aria-label="Genre catalog type">
+          <button type="button" class="tab-btn active" data-genre-tab="movie">Movies ({movieGenres.length})</button>
+          <button type="button" class="tab-btn" data-genre-tab="tv">TV Shows ({tvGenres.length})</button>
+        </div>
       </div>
 
-      <div class="section-head mt-16">
-        <h2 class="section-title">TV Series Genres</h2>
-      </div>
-      <div class="chip-list">
-        {tvGenres.map((g) => <a href={`/genre/${g.id}?type=tv`} class="chip">{g.name}</a>)}
+      <div class="catalog-layout">
+        <div class="catalog-main">
+          <div class="genre-grid" id="genre-grid-movie">
+            {
+              movieGenres.map((g) => (
+                <a href={`/genre/${g.id}?type=movie`} class="genre-card" data-genre-name={g.name.toLowerCase()}>
+                  <span class="genre-icon" aria-hidden="true">{icons[g.name] || '🎬'}</span>
+                  <div>
+                    <div class="genre-card-name">{g.name}</div>
+                    <span class="card-sub">Explore Movies →</span>
+                  </div>
+                </a>
+              ))
+            }
+          </div>
+
+          <div class="genre-grid" id="genre-grid-tv" hidden>
+            {
+              tvGenres.map((g) => (
+                <a href={`/genre/${g.id}?type=tv`} class="genre-card" data-genre-name={g.name.toLowerCase()}>
+                  <span class="genre-icon" aria-hidden="true">{icons[g.name] || '📺'}</span>
+                  <div>
+                    <div class="genre-card-name">{g.name}</div>
+                    <span class="card-sub">Explore TV Shows →</span>
+                  </div>
+                </a>
+              ))
+            }
+          </div>
+        </div>
+
+        <aside class="filter-sidebar" aria-label="Genre quick filter">
+          <div class="sidebar-card">
+            <div class="sidebar-head">
+              <strong class="sidebar-title">Quick Filter</strong>
+            </div>
+
+            <div class="field">
+              <label for="genre-filter-input">Find Genre</label>
+              <input
+                type="search"
+                id="genre-filter-input"
+                class="input"
+                placeholder="e.g. Sci-Fi, Thriller..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="sidebar-note">
+              <strong>Need Recommendations?</strong>
+              <p>
+                Not sure what mood you're in? Try <a href="/wrapped" class="section-link">Cinema Wrapped ✨</a> to uncover your Movie Archetype and get AI-picked titles.
+              </p>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
   </section>

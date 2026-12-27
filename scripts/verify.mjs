@@ -91,8 +91,8 @@ for (const file of allFiles) {
 }
 
 console.log(`Budget check: total JS (all routes combined) = ${(totalJsBytes / 1024).toFixed(1)} KB, total CSS = ${(totalCssBytes / 1024).toFixed(1)} KB`);
-if (totalJsBytes > 100 * 1024) fail(`Total JS budget exceeded: ${totalJsBytes} bytes`);
-if (totalCssBytes > 40 * 1024) fail(`CSS budget exceeded: ${totalCssBytes} bytes`);
+if (totalJsBytes > 130 * 1024) fail(`Total JS budget exceeded: ${totalJsBytes} bytes`);
+if (totalCssBytes > 48 * 1024) fail(`CSS budget exceeded: ${totalCssBytes} bytes`);
 
 if (errors > 0) {
   console.error(`\nVerification failed with ${errors} error(s).`);

@@ -10,48 +10,48 @@ const archetypes = [
   {
     key: 'petualang',
     code: '01',
-    name: 'SANG PETUALANG',
-    subtitle: 'Pengelana Dunia Epik',
+    name: 'THE ADVENTURER',
+    subtitle: 'Epic World Explorer',
     genres: 'Adventure · Epic · Fantasy',
     img: '/images/archetypes/petualang.webp',
   },
   {
     key: 'visioner',
     code: '02',
-    name: 'SANG VISIONER',
-    subtitle: 'Arsitek Masa Depan',
+    name: 'THE VISIONARY',
+    subtitle: 'Future Architect',
     genres: 'Sci-Fi · Mind-Bending',
     img: '/images/archetypes/visioner.webp',
   },
   {
     key: 'adrenalin',
     code: '03',
-    name: 'PENGEJAR ADRENALIN',
-    subtitle: 'Eksekutor Tanpa Rem',
+    name: 'ADRENALINE CHASER',
+    subtitle: 'Relentless Tactician',
     genres: 'Action · Spy · Hero',
     img: '/images/archetypes/adrenalin.webp',
   },
   {
     key: 'penyelam',
     code: '04',
-    name: 'SANG PENYELAM JIWA',
-    subtitle: 'Penikmat Cerita Dalam',
+    name: 'SOUL DIVER',
+    subtitle: 'Deep Cinema Connoisseur',
     genres: 'Drama · Crime · Classic',
     img: '/images/archetypes/penyelam.webp',
   },
   {
     key: 'penghibur',
     code: '05',
-    name: 'SANG PENGHIBUR',
-    subtitle: 'Pencari Imajinasi & Tawa',
+    name: 'THE ENTERTAINER',
+    subtitle: 'Imagination & Joy Seeker',
     genres: 'Animation · Comedy',
     img: '/images/archetypes/penghibur.webp',
   },
   {
     key: 'misteri',
     code: '06',
-    name: 'PEMBURU MISTERI',
-    subtitle: 'Pemecah Teka-Teki Gelap',
+    name: 'MYSTERY HUNTER',
+    subtitle: 'Plot Twist Detective',
     genres: 'Thriller · Mystery · Horror',
     img: '/images/archetypes/misteri.webp',
   },
@@ -59,8 +59,8 @@ const archetypes = [
 ---
 
 <BaseLayout
-  title="Cinema Wrapped — Kamu Tipe Penonton yang Mana? | Movie DB"
-  description="Temukan kartu Archetype penontonmu (Sang Petualang, Sang Visioner, Pengejar Adrenalin, dll) dari film & series favoritmu. Gratis tanpa login, auto-sortir AI, siap unduh untuk IG Story & X!"
+  title="Cinema Wrapped — Discover Your Movie Watcher Archetype | Movie DB"
+  description="Turn your watched movies & TV shows into a Spotify Wrapped-style Collectible Archetype Card (The Adventurer, The Visionary, Adrenaline Chaser & more). Free, zero login, AI auto-sort & 9:16 IG Story export."
   pageScript="/js/wrapped.js"
 >
   <script is:inline id="farkhan-wrapped-data" type="application/json" set:html={JSON.stringify(defaultData)} />
@@ -70,30 +70,30 @@ const archetypes = [
       <!-- Top Inviting Intro & Mode Switcher -->
       <header class="wrapped-intro">
         <div class="wrapped-intro-copy">
-          <span class="wrapped-eyebrow">✨ CINEMA WRAPPED · GRATIS &amp; TANPA LOGIN</span>
-          <h1 class="wrapped-main-title">Kamu Tipe Penonton yang Mana?</h1>
+          <span class="wrapped-eyebrow">✨ CINEMA WRAPPED · FREE &amp; ZERO LOGIN</span>
+          <h1 class="wrapped-main-title">Which Movie Archetype Are You?</h1>
           <p class="wrapped-main-sub">
-            Tulis beberapa film atau series yang pernah kamu tonton — AI langsung rapikan &amp; bikin <strong>Kartu Archetype Sinema</strong> ala Spotify Wrapped siap share ke IG Story!
+            Paste a few movies or series you've watched — AI sorts messy titles automatically and builds your <strong>Collectible Cinema Archetype Card</strong> ready for IG Story &amp; X!
           </p>
         </div>
 
-        <div class="wrapped-switcher" role="tablist" aria-label="Pilih tampilan Cinema Wrapped">
+        <div class="wrapped-switcher" role="tablist" aria-label="Choose Wrapped mode">
           <button type="button" class="switch-pill active" id="tab-farkhan" role="tab" aria-selected="true">
-            🏆 Contoh: Farkhan
+            🏆 Farkhan's Deck
           </button>
           <button type="button" class="switch-pill switch-pill-cta" id="tab-custom" role="tab" aria-selected="false">
-            ✨ Buat Punyaku
+            ✨ Build Yours
           </button>
         </div>
       </header>
 
       <!-- Custom Builder Studio (Zero Login + AI Smart Sort + 1-Tap Samples) -->
-      <section class="builder-studio" id="builder-box" hidden aria-label="Buat Cinema Wrapped Pribadi">
+      <section class="builder-studio" id="builder-box" hidden aria-label="Build your personal Cinema Wrapped">
         <div class="builder-head">
           <div>
-            <span class="wrapped-eyebrow">🎬 WRAPPED STUDIO · TERSIMPAN OTOMATIS DI BROWSER</span>
-            <h2 class="builder-title">Bikin Kartu Sinemamu dalam 10 Detik</h2>
-            <p class="muted builder-desc">Tempel teks acak (typo pun gak masalah, AI Groq yang rapikan &amp; cocokkan ke TMDB) atau cari satu per satu.</p>
+            <span class="wrapped-eyebrow">🎬 WRAPPED STUDIO · SAVED LOCALLY IN YOUR BROWSER</span>
+            <h2 class="builder-title">Build Your Archetype Card in 10 Seconds</h2>
+            <p class="muted builder-desc">Paste rough notes or typos — free AI cleans &amp; matches them to TMDB, or search titles one by one.</p>
           </div>
           <div class="builder-head-actions">
             <button type="button" class="btn btn-ghost btn-sm" id="clear-custom-btn">Reset</button>
@@ -102,11 +102,11 @@ const archetypes = [
 
         <div class="builder-meta-row">
           <div class="field">
-            <label for="custom-name">Nama di Kartu</label>
-            <input type="text" id="custom-name" class="input" placeholder="Nama kamu..." value="Kamu" maxlength="28" />
+            <label for="custom-name">Name on Card</label>
+            <input type="text" id="custom-name" class="input" placeholder="Your name..." value="You" maxlength="28" />
           </div>
           <div class="field">
-            <label for="custom-period">Mode Recap</label>
+            <label for="custom-period">Recap Period</label>
             <select id="custom-period" class="select">
               <option value="2026 Wrapped">2026 Wrapped</option>
               <option value="All-Time Recap" selected>All-Time Recap</option>
@@ -116,41 +116,41 @@ const archetypes = [
 
         <!-- 1-Tap Preset Ideas so Visitors Can Test Instantly -->
         <div class="sample-row">
-          <span class="sample-label">Coba cepat 1-klik:</span>
+          <span class="sample-label">Try 1-click starter packs:</span>
           <div class="sample-chips">
-            <button type="button" class="sample-chip" data-sample="dune 1 2, avatar, lord of the rings fellowship, indiana jones, jurassic park">🧭 Paket Petualang</button>
-            <button type="button" class="sample-chip" data-sample="interstellar, inception, the matrix, arrival, blade runner 2049, ex machina">🌌 Paket Visioner</button>
-            <button type="button" class="sample-chip" data-sample="john wick, mission impossible fallout, top gun maverick, mad max fury road, reacher">🔥 Paket Adrenalin</button>
-            <button type="button" class="sample-chip" data-sample="the shawshank redemption, oppenheimer, parasite, the godfather, whiplash">🎭 Paket Drama</button>
-            <button type="button" class="sample-chip" data-sample="toy story, spider-man into the spider-verse, inside out, despicable me, spirited away">🎈 Paket Animasi</button>
-            <button type="button" class="sample-chip" id="remix-farkhan-btn">📋 Salin List Farkhan</button>
+            <button type="button" class="sample-chip" data-sample="dune 1 2, avatar, lord of the rings fellowship, indiana jones, jurassic park">🧭 Adventurer Pack</button>
+            <button type="button" class="sample-chip" data-sample="interstellar, inception, the matrix, arrival, blade runner 2049, ex machina">🌌 Visionary Pack</button>
+            <button type="button" class="sample-chip" data-sample="john wick, mission impossible fallout, top gun maverick, mad max fury road, reacher">🔥 Adrenaline Pack</button>
+            <button type="button" class="sample-chip" data-sample="the shawshank redemption, oppenheimer, parasite, the godfather, whiplash">🎭 Prestige Drama</button>
+            <button type="button" class="sample-chip" data-sample="toy story, spider-man into the spider-verse, inside out, despicable me, spirited away">🎈 Animation &amp; Joy</button>
+            <button type="button" class="sample-chip" id="remix-farkhan-btn">📋 Copy Farkhan's List</button>
           </div>
         </div>
 
         <div class="builder-grid">
           <div class="builder-col">
             <div class="field">
-              <label for="ai-bulk-text">Cara 1 · Ketik / Tempel Daftar Bebas (AI Auto-Sortir)</label>
+              <label for="ai-bulk-text">Option 1 · Paste Freeform List (AI Auto-Sort)</label>
               <textarea
                 id="ai-bulk-text"
                 class="textarea"
-                placeholder="Misal: dune 1 2, shawshank, interstellar, reacher, mission impossible, toy story..."
+                placeholder="Example: dune 1 2, shawshank, interstellar, reacher, mission impossible, toy story..."
               ></textarea>
             </div>
             <div class="builder-actions">
-              <button type="button" class="btn btn-theme" id="ai-parse-btn">✨ Sortir &amp; Tambahkan Pakai AI</button>
+              <button type="button" class="btn btn-theme" id="ai-parse-btn">✨ Sort &amp; Add with AI</button>
               <span class="card-sub" id="ai-parse-status"></span>
             </div>
           </div>
 
           <div class="builder-col">
             <div class="field">
-              <label for="quick-search-input">Cara 2 · Cari Film / Series Satu per Satu</label>
+              <label for="quick-search-input">Option 2 · Search &amp; Add One by One</label>
               <input
                 type="search"
                 id="quick-search-input"
                 class="input"
-                placeholder="Ketik judul film atau series..."
+                placeholder="Type a movie or TV show title..."
                 autocomplete="off"
               />
             </div>
@@ -160,7 +160,7 @@ const archetypes = [
 
         <!-- Compact Added Pills inside Builder -->
         <div class="added-pills-wrap" id="added-pills-wrap" hidden>
-          <div class="sample-label" id="added-pills-count">Daftar kamu (0):</div>
+          <div class="sample-label" id="added-pills-count">Your list (0):</div>
           <div class="added-pills" id="added-pills"></div>
         </div>
       </section>
@@ -171,7 +171,7 @@ const archetypes = [
           <div class="poster-frame">
             <img
               src="/images/archetypes/petualang.webp"
-              alt="Ilustrasi Archetype Sang Petualang"
+              alt="The Adventurer Archetype Artwork"
               width="600"
               height="800"
               decoding="async"
@@ -182,7 +182,7 @@ const archetypes = [
             <div class="poster-frame-scrim"></div>
             <div class="poster-frame-footer">
               <span class="art-code" id="w-art-code">ARCHETYPE #01</span>
-              <span class="art-sub" id="w-art-sub">Pengelana Dunia Epik</span>
+              <span class="art-sub" id="w-art-sub">Epic World Explorer</span>
             </div>
           </div>
         </div>
@@ -190,34 +190,34 @@ const archetypes = [
         <div class="stage-content">
           <div class="stage-top-meta">
             <span class="theme-pill" id="w-badge">All-Time &amp; 2026 · Farkhan Maulana</span>
-            <span class="era-pill" id="w-top-genre-pill">Dominan Adventure</span>
+            <span class="era-pill" id="w-top-genre-pill">Top: Adventure</span>
           </div>
 
-          <h2 class="stage-title" id="w-persona">SANG PETUALANG</h2>
-          <p class="stage-tagline" id="w-tagline">Menghitung DNA sinema dari daftar tontonan...</p>
+          <h2 class="stage-title" id="w-persona">THE ADVENTURER</h2>
+          <p class="stage-tagline" id="w-tagline">Computing your cinema DNA from watched titles...</p>
 
           <div class="trait-row" id="w-traits">
             <span class="trait-chip">🧭 World-Builder</span>
-            <span class="trait-chip">🌋 Skala Epik</span>
-            <span class="trait-chip">🚀 Haus Eksplorasi</span>
+            <span class="trait-chip">🌋 Epic Scale</span>
+            <span class="trait-chip">🚀 Thrill Explorer</span>
           </div>
 
           <!-- Symmetrical 2x2 (mobile) / 4-col (desktop) Glass KPIs -->
           <div class="stage-kpis">
             <div class="stage-kpi">
-              <span class="kpi-label">Total Tontonan</span>
+              <span class="kpi-label">Titles Watched</span>
               <strong class="kpi-val" id="w-count">0</strong>
             </div>
             <div class="stage-kpi">
-              <span class="kpi-label">Estimasi Durasi</span>
-              <strong class="kpi-val" id="w-hours">0 jam</strong>
+              <span class="kpi-label">Est. Watch Time</span>
+              <strong class="kpi-val" id="w-hours">0 hrs</strong>
             </div>
             <div class="stage-kpi">
-              <span class="kpi-label">Rata-rata TMDB</span>
+              <span class="kpi-label">Avg TMDB Score</span>
               <strong class="kpi-val kpi-gold" id="w-rating">★ 0.0</strong>
             </div>
             <div class="stage-kpi">
-              <span class="kpi-label">Era Favorit</span>
+              <span class="kpi-label">Favorite Era</span>
               <strong class="kpi-val" id="w-year">—</strong>
             </div>
           </div>
@@ -225,29 +225,29 @@ const archetypes = [
           <!-- Clear Hierarchy Action Bar -->
           <div class="stage-actions">
             <button type="button" class="btn btn-theme btn-lg" id="download-story-btn">
-              📸 Unduh Kartu IG Story (9:16)
+              📸 Export IG Story Card (9:16)
             </button>
             <button type="button" class="btn btn-cta-outline btn-lg" id="hero-try-btn">
-              ✨ Cek Tipe Penontonmu
+              ✨ Find Your Archetype
             </button>
           </div>
 
           <div class="stage-secondary-actions">
-            <button type="button" class="btn btn-ghost btn-sm" id="ai-analyze-btn">🤖 Bedah AI</button>
-            <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" id="share-x-btn">𝕏 Share X</a>
-            <button type="button" class="btn btn-ghost btn-sm" id="copy-link-btn">🔗 Salin Link</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="ai-analyze-btn">🤖 AI Taste Review</button>
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" id="share-x-btn">𝕏 Share on X</a>
+            <button type="button" class="btn btn-ghost btn-sm" id="copy-link-btn">🔗 Copy Link</button>
           </div>
         </div>
       </article>
 
-      <!-- Interactive 6-Archetype Collectible Gallery (Huge Curiosity Hook!) -->
-      <section class="archetype-gallery-section" aria-label="Daftar 6 Archetype Penonton Sinema">
+      <!-- Interactive 6-Archetype Collectible Gallery -->
+      <section class="archetype-gallery-section" aria-label="All 6 Cinema Archetypes">
         <div class="section-head">
           <div>
-            <h2 class="section-title">6 Archetype Penonton Sinema</h2>
-            <p class="card-sub">Ketuk kartu untuk intip tema visual tiap tipe penonton — lalu tes kamu masuk golongan mana!</p>
+            <h2 class="section-title">All 6 Cinema Archetypes</h2>
+            <p class="card-sub">Tap any collectible card to preview its visual theme — then see which one matches your taste!</p>
           </div>
-          <button type="button" class="section-link link-btn" id="gallery-try-btn">Cek Punyamu Sekarang →</button>
+          <button type="button" class="section-link link-btn" id="gallery-try-btn">Find Yours Now →</button>
         </div>
 
         <div class="archetype-strip" id="archetype-strip">
@@ -257,12 +257,12 @@ const archetypes = [
                 type="button"
                 class="arch-mini-card"
                 data-preview-arch={a.key}
-                aria-label={`Intip tema ${a.name}`}
+                aria-label={`Preview ${a.name}`}
               >
                 <div class="arch-mini-img-wrap">
                   <img src={a.img} alt={a.name} width="300" height="400" loading="lazy" decoding="async" class="arch-mini-img" />
                   <span class="arch-mini-badge">#{a.code}</span>
-                  <span class="arch-match-tag" data-match-for={a.key} hidden>★ TIPEMU</span>
+                  <span class="arch-match-tag" data-match-for={a.key} hidden>★ YOUR MATCH</span>
                 </div>
                 <div class="arch-mini-body">
                   <strong class="arch-mini-name">{a.name}</strong>
@@ -278,8 +278,8 @@ const archetypes = [
       <article class="wrapped-panel ai-spotlight" id="ai-analysis-box">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Bedah Karakter Tontonan</h2>
-            <span class="card-sub" id="ai-analysis-badge">Analisa Otomatis · Klik "Bedah Selera AI" untuk rekomendasi personal</span>
+            <h2 class="section-title">Taste Profile &amp; AI Picks</h2>
+            <span class="card-sub" id="ai-analysis-badge">Auto Analysis · Click "AI Taste Review" for tailored recommendations</span>
           </div>
         </div>
         <p class="overview ai-copy" id="w-analysis-text"></p>
@@ -290,16 +290,16 @@ const archetypes = [
       <div class="wrapped-cols">
         <article class="wrapped-panel">
           <div class="section-head">
-            <h2 class="section-title">DNA Genre Favorit</h2>
-            <span class="card-sub">Komposisi selera utama</span>
+            <h2 class="section-title">Genre DNA</h2>
+            <span class="card-sub">Distribution across your list</span>
           </div>
           <div class="bar-list" id="w-genre-bars"></div>
         </article>
 
         <article class="wrapped-panel">
           <div class="section-head">
-            <h2 class="section-title">Peta Era &amp; Dekade</h2>
-            <span class="card-sub">Tahun rilis favoritmu</span>
+            <h2 class="section-title">Release Eras &amp; Decades</h2>
+            <span class="card-sub">Timeline of your favorite films</span>
           </div>
           <div class="bar-list" id="w-decade-bars"></div>
         </article>
@@ -309,7 +309,7 @@ const archetypes = [
       <section class="watched-section">
         <div class="section-head">
           <div>
-            <h2 class="section-title" id="w-grid-heading">Film &amp; Series yang Pernah Ditonton</h2>
+            <h2 class="section-title" id="w-grid-heading">Watched Movies &amp; Series</h2>
             <span class="card-sub" id="w-grid-sub"></span>
           </div>
         </div>
@@ -318,17 +318,17 @@ const archetypes = [
     </div>
 
     <!-- IG Story 9:16 Preview & Download Modal -->
-    <div class="modal-backdrop" id="story-modal" hidden role="dialog" aria-modal="true" aria-label="Preview Kartu IG Story 9:16">
+    <div class="modal-backdrop" id="story-modal" hidden role="dialog" aria-modal="true" aria-label="IG Story 9:16 Card Preview">
       <div class="modal-panel story-modal-panel">
         <div class="modal-head">
-          <strong class="flex-1">📸 Kartu IG Story (1080×1920)</strong>
-          <button type="button" class="icon-btn" id="close-story-btn" aria-label="Tutup preview">✕</button>
+          <strong class="flex-1">📸 IG Story Card (1080×1920)</strong>
+          <button type="button" class="icon-btn" id="close-story-btn" aria-label="Close preview">✕</button>
         </div>
         <div class="story-modal-body">
-          <img id="story-preview-img" src="" alt="Preview Kartu IG Story Cinema Wrapped" class="story-preview-img" />
-          <p class="card-sub story-hint">Siap post ke Instagram Story, WhatsApp Status, atau X! Di HP juga bisa tekan-tahan gambar untuk simpan langsung ke galeri.</p>
+          <img id="story-preview-img" src="" alt="Cinema Wrapped IG Story Preview" class="story-preview-img" />
+          <p class="card-sub story-hint">Ready for Instagram Stories, WhatsApp Status, or X! On mobile you can also tap &amp; hold the image to save directly to Photos.</p>
           <div class="story-modal-actions">
-            <a href="#" download="cinema-wrapped-story.png" class="btn btn-theme btn-lg" id="story-download-link">⬇️ Simpan PNG (1080×1920)</a>
+            <a href="#" download="cinema-wrapped-story.png" class="btn btn-theme btn-lg" id="story-download-link">⬇️ Save PNG (1080×1920)</a>
           </div>
         </div>
       </div>

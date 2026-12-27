@@ -11,66 +11,66 @@
     petualang: {
       key: 'petualang',
       code: 'ARCHETYPE #01',
-      name: 'SANG PETUALANG',
-      subtitle: 'Pengelana Dunia Epik',
+      name: 'THE ADVENTURER',
+      subtitle: 'Epic World Explorer',
       img: '/images/archetypes/petualang.webp',
-      traits: ['🧭 World-Builder', '🌋 Skala Epik', '🚀 Haus Eksplorasi'],
-      vibe: 'Kamu selalu terpikat oleh perjalanan besar, semesta baru, dan taruhan epik yang bikin lupa waktu.',
+      traits: ['🧭 World-Builder', '🌋 Epic Scale', '🚀 Thrill Explorer'],
+      vibe: 'You are drawn to grand journeys, sprawling worlds, and high-stakes expeditions that pull you straight off the map.',
       palette: ['#1a1109', '#3b1d0c', '#f59e0b', '#fb923c'],
     },
     visioner: {
       key: 'visioner',
       code: 'ARCHETYPE #02',
-      name: 'SANG VISIONER',
-      subtitle: 'Arsitek Masa Depan',
+      name: 'THE VISIONARY',
+      subtitle: 'Future Architect',
       img: '/images/archetypes/visioner.webp',
-      traits: ['🌌 Futuristik', '🧠 Plot Berlapis', '⚡ Out-of-the-Box'],
-      vibe: 'Otakmu menyala saat menonton konsep masa depan, paradoks waktu, dan ide-ide liar yang memicu diskusi.',
+      traits: ['🌌 Futuristic', '🧠 Layered Plots', '⚡ Out-of-the-Box'],
+      vibe: 'Your mind lights up over time paradoxes, bold sci-fi ideas, and cinema that leaves you thinking days later.',
       palette: ['#090f24', '#1d1642', '#38bdf8', '#a78bfa'],
     },
     adrenalin: {
       key: 'adrenalin',
       code: 'ARCHETYPE #03',
-      name: 'PENGEJAR ADRENALIN',
-      subtitle: 'Eksekutor Tanpa Rem',
+      name: 'ADRENALINE CHASER',
+      subtitle: 'Relentless Tactician',
       img: '/images/archetypes/adrenalin.webp',
-      traits: ['🔥 Tempo Cepat', '🎯 Taktis & Presisi', '💥 Aksi Maksimal'],
-      vibe: 'Misi mustahil, koreografi aksi tajam, dan ritme intens adalah bahan bakar favoritmu di depan layar.',
+      traits: ['🔥 Fast Paced', '🎯 Sharp Precision', '💥 Maximum Action'],
+      vibe: 'Impossible missions, razor-sharp stunts, and relentless momentum are your favorite fuel on screen.',
       palette: ['#1c0912', '#3b0e20', '#f43f5e', '#fb7185'],
     },
     penyelam: {
       key: 'penyelam',
       code: 'ARCHETYPE #04',
-      name: 'SANG PENYELAM JIWA',
-      subtitle: 'Penikmat Cerita Dalam',
+      name: 'SOUL DIVER',
+      subtitle: 'Deep Cinema Connoisseur',
       img: '/images/archetypes/penyelam.webp',
-      traits: ['🎭 Emosi Kuat', '🏆 Standar Tinggi', '🎞️ Sinema Klasik'],
-      vibe: 'Kamu mencari cerita yang membekas lama setelah kredit bergulir — karakter kuat, dialog tajam, dan makna dalam.',
+      traits: ['🎭 High Emotion', '🏆 Prestige Taste', '🎞️ Timeless Craft'],
+      vibe: 'You seek stories that linger long after the credits roll — rich character arcs, sharp writing, and lasting meaning.',
       palette: ['#071915', '#10342b', '#10b981', '#fbbf24'],
     },
     penghibur: {
       key: 'penghibur',
       code: 'ARCHETYPE #05',
-      name: 'SANG PENGHIBUR',
-      subtitle: 'Pencari Imajinasi & Tawa',
+      name: 'THE ENTERTAINER',
+      subtitle: 'Imagination & Joy Seeker',
       img: '/images/archetypes/penghibur.webp',
-      traits: ['✨ Penuh Warna', '😄 Feel-Good', '🎈 Imajinatif'],
-      vibe: 'Bagimu sinema adalah taman bermain imajinasi — hangat, cerdas, penuh warna, dan selalu menghidupkan suasana.',
+      traits: ['✨ Vibrant Worlds', '😄 Feel-Good', '🎈 Boundless Wit'],
+      vibe: 'To you, cinema is a playground of color, humor, warmth, and pure visual imagination.',
       palette: ['#1d0c24', '#3b1140', '#ec4899', '#facc15'],
     },
     misteri: {
       key: 'misteri',
       code: 'ARCHETYPE #06',
-      name: 'PEMBURU MISTERI',
-      subtitle: 'Pemecah Teka-Teki Gelap',
+      name: 'MYSTERY HUNTER',
+      subtitle: 'Plot Twist Detective',
       img: '/images/archetypes/misteri.webp',
-      traits: ['🔍 Detektif Plot', '🌙 Atmosfer Gelap', '🧩 Suka Twist'],
-      vibe: 'Semakin gelap petunjuknya dan semakin tak terduga akhir ceritanya, semakin kamu betah menebak sampai menit terakhir.',
+      traits: ['🔍 Clue Spotter', '🌙 Noir Mood', '🧩 Twist Lover'],
+      vibe: 'The darker the clues and the sharper the final twist, the harder you lock in until the very last frame.',
       palette: ['#09121e', '#17203d', '#2dd4bf', '#818cf8'],
     },
   };
 
-  let mode = 'farkhan'; // 'farkhan' | 'custom' | 'shared'
+  let mode = 'farkhan';
   let sharedState = null;
   let previewArchKey = null;
 
@@ -79,10 +79,11 @@
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY) || 'null');
       if (saved && Array.isArray(saved.items)) return saved;
     } catch {}
-    return { owner: 'Kamu', period: '2026 Wrapped', items: [] };
+    return { owner: 'You', period: '2026 Wrapped', items: [] };
   }
 
   let customData = loadCustom();
+  if (customData.owner === 'Kamu') customData.owner = 'You';
   const saveCustom = () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(customData));
@@ -128,9 +129,9 @@
         decades: [],
         topDecade: '2020s',
         archetype: a,
-        persona: 'SIAP CEK TIPEMU?',
-        tagline: 'Tulis 3–10 film favoritmu di atas atau klik salah satu paket contoh 1-klik untuk langsung melihat kartu Archetype-mu!',
-        analysis: 'Daftar tontonanmu masih kosong. Coba tempel beberapa film favorit (contoh: "dune 1 2, interstellar, toy story") lalu klik Sortir Pakai AI!',
+        persona: 'READY TO FIND YOURS?',
+        tagline: 'Paste 3–10 favorite titles above or tap a 1-click starter pack to unlock your Collectible Archetype Card!',
+        analysis: 'Your list is empty. Paste a few favorites (e.g. "dune 1 2, interstellar, toy story") and hit Sort & Add with AI!',
       };
     }
 
@@ -148,9 +149,7 @@
     const genreMap = new Map();
     const decadeMap = new Map();
     for (const item of items) {
-      for (const g of item.genres || []) {
-        genreMap.set(g, (genreMap.get(g) || 0) + 1);
-      }
+      for (const g of item.genres || []) genreMap.set(g, (genreMap.get(g) || 0) + 1);
       if (item.year) {
         const dec = `${Math.floor(item.year / 10) * 10}s`;
         decadeMap.set(dec, (decadeMap.get(dec) || 0) + 1);
@@ -171,22 +170,10 @@
     const g2 = topGenres[1]?.name || '';
     const topDecade = [...decades].sort((a, b) => b.count - a.count)[0]?.name || '2010s';
 
-    const tagline = `${archetype.vibe}`;
-    const analysis = `Dari ${count} judul (~${hours} jam tontonan), DNA sinemamu paling kental di ${g1}${g2 ? ` & ${g2}` : ''} dengan standar kualitas ★ ${avgRating}. Era favoritmu ada di dekade ${topDecade} (rata-rata tahun rilis ${avgYear}), menjadikanmu sosok ${archetype.name} sejati.`;
+    const tagline = archetype.vibe;
+    const analysis = `Across ${count} titles (~${hours} hours watched), your Cinema DNA leans heavily toward ${g1}${g2 ? ` and ${g2}` : ''} with a strong ★ ${avgRating} TMDB quality bar. Your sweet spot is the ${topDecade} era (average release ${avgYear}), making you a true ${archetype.name}.`;
 
-    return {
-      count,
-      hours,
-      avgRating,
-      avgYear,
-      topGenres,
-      decades,
-      topDecade,
-      archetype,
-      persona: archetype.name,
-      tagline,
-      analysis,
-    };
+    return { count, hours, avgRating, avgYear, topGenres, decades, topDecade, archetype, persona: archetype.name, tagline, analysis };
   }
 
   function encodeShareUrl(state) {
@@ -204,11 +191,10 @@
   function applyArchetypeVisuals(arch, matchedKey) {
     const root = document.getElementById('wrapped-root');
     if (root) root.setAttribute('data-archetype', arch.key);
-
     const artImg = document.getElementById('w-art-img');
     if (artImg) {
       artImg.src = arch.img;
-      artImg.alt = `Ilustrasi Archetype ${arch.name}`;
+      artImg.alt = `${arch.name} Archetype Artwork`;
     }
     const artCode = document.getElementById('w-art-code');
     if (artCode) artCode.textContent = arch.code;
@@ -238,13 +224,13 @@
       return;
     }
     wrap.hidden = false;
-    countEl.textContent = `Daftar kamu (${customData.items.length} judul):`;
+    countEl.textContent = `Your list (${customData.items.length} titles):`;
     list.innerHTML = customData.items
       .map(
         (it, idx) => `
         <span class="added-pill">
           <span>${M.esc(it.title)}</span>
-          <button type="button" class="added-pill-x" data-rm-pill="${idx}" aria-label="Hapus ${M.esc(it.title)}">×</button>
+          <button type="button" class="added-pill-x" data-rm-pill="${idx}" aria-label="Remove ${M.esc(it.title)}">×</button>
         </span>`
       )
       .join('');
@@ -270,23 +256,20 @@
     };
 
     const isPreviewingOther = Boolean(previewArchKey && previewArchKey !== s.archetype.key);
-    set(
-      'w-badge',
-      isPreviewingOther ? `Preview Tema · ${activeArch.subtitle}` : `${st.period || 'All-Time'} · ${st.owner || 'Kamu'}`
-    );
-    set('w-top-genre-pill', s.topGenres[0] ? `Top: ${s.topGenres[0].name}` : 'Siap Mulai');
+    set('w-badge', isPreviewingOther ? `Theme Preview · ${activeArch.subtitle}` : `${st.period || 'All-Time'} · ${st.owner || 'You'}`);
+    set('w-top-genre-pill', s.topGenres[0] ? `Top: ${s.topGenres[0].name}` : 'Ready to Start');
     set('w-persona', isPreviewingOther ? activeArch.name : s.persona);
     set('w-tagline', isPreviewingOther ? activeArch.vibe : s.tagline);
-    set('w-count', `${s.count} judul`);
-    set('w-hours', `${s.hours} jam`);
+    set('w-count', `${s.count} titles`);
+    set('w-hours', `${s.hours} hrs`);
     set('w-rating', s.avgRating ? `★ ${s.avgRating}` : '—');
     set('w-year', s.avgYear ? `${s.avgYear}` : '—');
     set('w-analysis-text', s.analysis);
-    set('ai-analysis-badge', 'Analisa Otomatis · Klik "Bedah Selera AI" untuk rekomendasi personal');
+    set('ai-analysis-badge', 'Auto Analysis · Click "AI Taste Review" for tailored recommendations');
 
     const heroTry = document.getElementById('hero-try-btn');
     if (heroTry) {
-      heroTry.textContent = mode === 'custom' ? '➕ Tambah Film Lagi' : '✨ Cek Tipe Penontonmu';
+      heroTry.textContent = mode === 'custom' ? '➕ Add More Titles' : '✨ Find Your Archetype';
     }
 
     const recsGrid = document.getElementById('w-recs-grid');
@@ -307,7 +290,7 @@
               </div>`
             )
             .join('')
-        : '<div class="muted">Tambahkan film untuk melihat DNA genremu.</div>';
+        : '<div class="muted">Add titles to reveal your Genre DNA.</div>';
     }
 
     const decBars = document.getElementById('w-decade-bars');
@@ -318,31 +301,30 @@
               (d) => `
               <div class="bar-row">
                 <div class="bar-meta">
-                  <span>Era ${M.esc(d.name)}</span>
+                  <span>${M.esc(d.name)} Era</span>
                   <span class="bar-pct">${d.pct}% <small class="muted">(${d.count})</small></span>
                 </div>
                 <progress class="bar-progress alt" value="${d.pct}" max="100"></progress>
               </div>`
             )
             .join('')
-        : '<div class="muted">Tambahkan film untuk melihat peta era tontonanmu.</div>';
+        : '<div class="muted">Add titles to see your favorite release decades.</div>';
     }
 
-    set('w-grid-heading', `Koleksi Tontonan ${st.owner || ''}`.trim());
-    set('w-grid-sub', `${s.count} judul · ketuk poster untuk detail lengkap`);
+    set('w-grid-heading', `${st.owner || 'Watched'}'s Collection`);
+    set('w-grid-sub', `${s.count} titles · click any poster for full details`);
 
     const grid = document.getElementById('w-media-grid');
     if (grid) {
       if (!st.items.length) {
-        grid.innerHTML =
-          '<div class="status-box">Belum ada film/series di daftar ini. Klik salah satu paket 1-klik di atas atau ketik film favoritmu!</div>';
+        grid.innerHTML = '<div class="status-box">No titles yet. Try a 1-click starter pack above or paste your favorites!</div>';
       } else {
         grid.innerHTML = st.items
           .map((item, idx) => {
             const href = `/${item.media_type === 'tv' ? 'tv' : 'movie'}/${item.id}`;
             const rm =
               mode === 'custom'
-                ? `<button type="button" class="remove-item-btn" data-remove-idx="${idx}" title="Hapus" aria-label="Hapus ${M.esc(item.title)}">×</button>`
+                ? `<button type="button" class="remove-item-btn" data-remove-idx="${idx}" title="Remove" aria-label="Remove ${M.esc(item.title)}">×</button>`
                 : '';
             return `
               <div class="watched-card-wrap">
@@ -380,7 +362,7 @@
     const shareUrl = encodeShareUrl(st);
     const shareX = document.getElementById('share-x-btn');
     if (shareX) {
-      const tweet = `🎬 Cinema Wrapped ${st.owner} (${st.period}):\n✨ Archetype: ${s.archetype.name} (${s.archetype.subtitle})\n🔥 Top Genre: ${s.topGenres.slice(0, 2).map((g) => g.name).join(' & ') || 'Cinema'}\n⏱ ${s.count} judul (~${s.hours} jam) · ★ ${s.avgRating} · Era ${s.avgYear}\n\nKamu tipe penonton yang mana? Cek gratis tanpa login:`;
+      const tweet = `🎬 Cinema Wrapped · ${st.owner} (${st.period}):\n✨ Archetype: ${s.archetype.name} (${s.archetype.subtitle})\n🔥 Top Genre: ${s.topGenres.slice(0, 2).map((g) => g.name).join(' & ') || 'Cinema'}\n⏱ ${s.count} titles (~${s.hours} hrs) · ★ ${s.avgRating} · ${s.avgYear} era\n\nWhich movie archetype are you? Free, zero login:`;
       shareX.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}&url=${encodeURIComponent(shareUrl)}`;
     }
   }
@@ -415,7 +397,6 @@
     } catch {}
   }
 
-  // Generate Poster-Grade 1080x1920 Vertical IG Story PNG with Bespoke Archetype Art & Editorial Fonts
   async function downloadStoryPng() {
     const st = currentState();
     const s = computeStats(st.items || []);
@@ -427,7 +408,7 @@
     const dlBtn = document.getElementById('download-story-btn');
     if (dlBtn) {
       dlBtn.disabled = true;
-      dlBtn.textContent = '⏳ Merender Kartu 9:16...';
+      dlBtn.textContent = '⏳ Rendering 9:16 Card...';
     }
 
     try {
@@ -444,7 +425,6 @@
       const DISPLAY = '"Bebas Neue", "Impact", sans-serif';
       const SANS = '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
 
-      // 1. Rich Atmospheric Theme Background
       const bg = ctx.createLinearGradient(0, 0, 1080, 1920);
       bg.addColorStop(0, bg1);
       bg.addColorStop(0.55, bg2);
@@ -464,7 +444,6 @@
       ctx.fillStyle = glowBot;
       ctx.fillRect(0, 1000, 1080, 920);
 
-      // 2. Hero Collectible Archetype Poster Frame (Top 51% of Story!)
       const artX = 64;
       const artY = 74;
       const artW = 952;
@@ -485,14 +464,12 @@
         ctx.fillRect(artX, artY, artW, artH);
       }
 
-      // Top subtle vignette for header badges
       const topFade = ctx.createLinearGradient(0, artY, 0, artY + 180);
       topFade.addColorStop(0, 'rgba(7,10,17,0.72)');
       topFade.addColorStop(1, 'rgba(7,10,17,0)');
       ctx.fillStyle = topFade;
       ctx.fillRect(artX, artY, artW, 180);
 
-      // Bottom dramatic scrim for poster title & traits
       const botFade = ctx.createLinearGradient(0, artY + 460, 0, artY + artH);
       botFade.addColorStop(0, 'rgba(7,10,17,0)');
       botFade.addColorStop(0.52, 'rgba(7,10,17,0.74)');
@@ -501,7 +478,6 @@
       ctx.fillRect(artX, artY + 460, artW, artH - 460);
       ctx.restore();
 
-      // Metallic Accent Poster Border
       const borderGrad = ctx.createLinearGradient(artX, artY, artX + artW, artY + artH);
       borderGrad.addColorStop(0, acc1);
       borderGrad.addColorStop(0.5, 'rgba(255,255,255,0.45)');
@@ -512,7 +488,6 @@
       ctx.roundRect(artX, artY, artW, artH, 40);
       ctx.stroke();
 
-      // Top-left Period Badge
       const periodText = `CINEMA WRAPPED · ${(st.period || 'ALL-TIME').toUpperCase()}`;
       ctx.font = `800 22px ${SANS}`;
       const periodW = Math.min(540, ctx.measureText(periodText).width + 48);
@@ -526,7 +501,6 @@
       ctx.fillStyle = acc1;
       ctx.fillText(periodText, artX + 56, artY + 65, periodW - 40);
 
-      // Top-right Archetype Code Badge
       ctx.font = `800 22px ${SANS}`;
       const codeW = ctx.measureText(arch.code).width + 40;
       ctx.fillStyle = acc1;
@@ -536,12 +510,10 @@
       ctx.fillStyle = '#070a11';
       ctx.fillText(arch.code, artX + artW - codeW - 12, artY + 65);
 
-      // Owner Name & Subtitle inside lower poster
       ctx.fillStyle = '#e5e7eb';
       ctx.font = `800 26px ${SANS}`;
       ctx.fillText(`${(st.owner || 'MOVIE LOVER').toUpperCase()}  ·  ${arch.subtitle.toUpperCase()}`, artX + 40, artY + 716, artW - 80);
 
-      // Giant Cinema Poster Display Title (Bebas Neue!)
       ctx.save();
       ctx.font = `400 116px ${DISPLAY}`;
       ctx.shadowColor = `${acc1}88`;
@@ -554,7 +526,6 @@
       ctx.fillText(arch.name, artX + 38, artY + 826, artW - 76);
       ctx.restore();
 
-      // 3 Glowing Trait Pill Capsules inside bottom of poster
       let pillX = artX + 40;
       const pillY = artY + 848;
       ctx.font = `600 23px ${SANS}`;
@@ -573,12 +544,11 @@
         pillX += tw + 12;
       }
 
-      // 3. 4 Symmetrical Glass KPI Cards (2x2)
       const kpis = [
-        ['TOTAL TONTONAN', `${s.count} JUDUL`],
-        ['ESTIMASI DURASI', `${s.hours} JAM`],
-        ['RATA-RATA TMDB', `★ ${s.avgRating}`],
-        ['ERA FAVORIT', `${s.avgYear} · ${s.topDecade.toUpperCase()}`],
+        ['TITLES WATCHED', `${s.count} TITLES`],
+        ['EST. WATCH TIME', `${s.hours} HRS`],
+        ['AVG TMDB SCORE', `★ ${s.avgRating}`],
+        ['FAVORITE ERA', `${s.avgYear} · ${s.topDecade.toUpperCase()}`],
       ];
       kpis.forEach(([lbl, val], i) => {
         const col = i % 2;
@@ -600,10 +570,9 @@
         ctx.fillText(val, x + 28, y + 104, 410);
       });
 
-      // 4. DNA Genre Favorit (Top 3 Gradient Bars)
       ctx.fillStyle = '#ffffff';
       ctx.font = `400 40px ${DISPLAY}`;
-      ctx.fillText('DNA GENRE FAVORIT', 64, 1368);
+      ctx.fillText('TOP GENRE DNA', 64, 1368);
 
       const barGrad = ctx.createLinearGradient(64, 0, 1016, 0);
       barGrad.addColorStop(0, acc1);
@@ -629,7 +598,6 @@
         ctx.fill();
       });
 
-      // 5. Top 3 Highlight Titles
       ctx.fillStyle = '#ffffff';
       ctx.font = `400 40px ${DISPLAY}`;
       ctx.fillText('TOP HIGHLIGHTS', 64, 1666);
@@ -644,7 +612,6 @@
         ctx.fillText(`${item.title} (${item.year}) · ★${item.rating}`, 114, y - 2, 896);
       });
 
-      // 6. Footer CTA Banner
       ctx.fillStyle = 'rgba(255,255,255,0.08)';
       ctx.beginPath();
       ctx.roundRect(64, 1824, 952, 60, 20);
@@ -655,13 +622,12 @@
       ctx.fillStyle = '#f9fafb';
       ctx.font = `800 23px ${SANS}`;
       ctx.textAlign = 'center';
-      ctx.fillText('🎬 Cek tipemu gratis tanpa login  →  movie.farkhanmaul.id/wrapped', 540, 1862);
+      ctx.fillText('🎬 Build yours free with zero login  →  movie.farkhanmaul.id/wrapped', 540, 1862);
       ctx.textAlign = 'left';
 
       const dataUrl = canvas.toDataURL('image/png');
       const fileName = `cinema-wrapped-${arch.key}-${(st.owner || 'me').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
 
-      // Show instant Preview Modal (ideal for mobile Safari/Chrome + desktop!)
       const modal = document.getElementById('story-modal');
       const prevImg = document.getElementById('story-preview-img');
       const dlLink = document.getElementById('story-download-link');
@@ -681,12 +647,11 @@
     } finally {
       if (dlBtn) {
         dlBtn.disabled = false;
-        dlBtn.textContent = '📸 Unduh Kartu IG Story (9:16)';
+        dlBtn.textContent = '📸 Export IG Story Card (9:16)';
       }
     }
   }
 
-  // Story Preview Modal close handlers
   const storyModal = document.getElementById('story-modal');
   document.getElementById('close-story-btn')?.addEventListener('click', () => {
     if (storyModal) storyModal.hidden = true;
@@ -698,7 +663,6 @@
     if (e.key === 'Escape' && storyModal && !storyModal.hidden) storyModal.hidden = true;
   });
 
-  // Tabs & Controls
   const tabF = document.getElementById('tab-farkhan');
   const tabC = document.getElementById('tab-custom');
   const builderBox = document.getElementById('builder-box');
@@ -708,7 +672,7 @@
   const aiParseBtn = document.getElementById('ai-parse-btn');
   const aiStatus = document.getElementById('ai-parse-status');
 
-  if (nameInput) nameInput.value = customData.owner || 'Kamu';
+  if (nameInput) nameInput.value = customData.owner || 'You';
   if (periodSel) periodSel.value = customData.period || 'All-Time Recap';
 
   function setTab(next, scrollToBuilder = false) {
@@ -731,7 +695,6 @@
   document.getElementById('hero-try-btn')?.addEventListener('click', () => setTab('custom', true));
   document.getElementById('gallery-try-btn')?.addEventListener('click', () => setTab('custom', true));
 
-  // Archetype Gallery preview clicks
   document.querySelectorAll('[data-preview-arch]').forEach((card) => {
     card.addEventListener('click', () => {
       const k = card.dataset.previewArch;
@@ -742,7 +705,7 @@
   });
 
   nameInput?.addEventListener('input', () => {
-    customData.owner = nameInput.value.trim() || 'Kamu';
+    customData.owner = nameInput.value.trim() || 'You';
     saveCustom();
     render();
   });
@@ -770,7 +733,7 @@
     const text = rawText.trim();
     if (text.length < 2) return;
     if (aiParseBtn) aiParseBtn.disabled = true;
-    if (aiStatus) aiStatus.textContent = '✨ AI sedang menyortir & mencari poster ke TMDB...';
+    if (aiStatus) aiStatus.textContent = '✨ AI is sorting & matching posters on TMDB...';
     try {
       const res = await fetch('/api/ai-parse', {
         method: 'POST',
@@ -778,7 +741,7 @@
         body: JSON.stringify({ mode: 'parse', text }),
       });
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Gagal parse');
+      if (!data.ok) throw new Error(data.error || 'Parse failed');
       if (replaceMode) customData.items = [];
       const existingKeys = new Set(customData.items.map((x) => `${x.media_type}:${x.id}`));
       let added = 0;
@@ -793,10 +756,10 @@
       previewArchKey = null;
       saveCustom();
       render();
-      if (aiStatus) aiStatus.textContent = `✅ ${added} judul ditambahkan (${data.usedAi ? 'AI Auto-Sort' : 'TMDB Search'}).`;
+      if (aiStatus) aiStatus.textContent = `✅ Added ${added} titles (${data.usedAi ? 'AI Auto-Sort' : 'TMDB Match'}).`;
       if (bulkInput && !replaceMode) bulkInput.value = '';
     } catch (err) {
-      if (aiStatus) aiStatus.textContent = `Gagal: ${err.message}`;
+      if (aiStatus) aiStatus.textContent = `Error: ${err.message}`;
     } finally {
       if (aiParseBtn) aiParseBtn.disabled = false;
     }
@@ -804,7 +767,6 @@
 
   aiParseBtn?.addEventListener('click', () => runAiParse(bulkInput?.value || '', false));
 
-  // 1-Tap Sample Chips
   document.querySelectorAll('[data-sample]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const sample = btn.dataset.sample || '';
@@ -813,7 +775,6 @@
     });
   });
 
-  // 1-by-1 Quick Search
   const qsInput = document.getElementById('quick-search-input');
   const qsList = document.getElementById('quick-search-list');
   let qsTimer;
@@ -837,7 +798,7 @@
                 <img src="${M.esc(M.poster(h.poster_path, 'w92'))}" alt="" width="30" height="45" class="qs-thumb" />
                 <span><strong>${M.esc(h.title || h.name)}</strong><br><small class="muted">${M.esc((h.release_date || h.first_air_date || '').slice(0, 4) || 'TBA')} · ${h.media_type.toUpperCase()}</small></span>
               </span>
-              <span class="qs-add">+ Tambah</span>
+              <span class="qs-add">+ Add</span>
             </button>`
           )
           .join('');
@@ -870,7 +831,6 @@
     }, 260);
   });
 
-  // AI Taste Analysis & Recommendations
   const aiAnalyzeBtn = document.getElementById('ai-analyze-btn');
   aiAnalyzeBtn?.addEventListener('click', async () => {
     const st = currentState();
@@ -881,7 +841,7 @@
     }
     aiAnalyzeBtn.disabled = true;
     const badge = document.getElementById('ai-analysis-badge');
-    if (badge) badge.textContent = '✨ AI sedang membedah karakter tontonanmu...';
+    if (badge) badge.textContent = '✨ AI is analyzing your watch profile...';
     try {
       const res = await fetch('/api/ai-parse', {
         method: 'POST',
@@ -902,11 +862,11 @@
         }),
       });
       const data = await res.json();
-      if (!data.ok || !data.ai) throw new Error(data.error || 'Gagal analisa AI');
+      if (!data.ok || !data.ai) throw new Error(data.error || 'AI analysis failed');
       const ai = data.ai;
       if (ai.tagline) document.getElementById('w-tagline').textContent = ai.tagline;
       if (ai.analysis) document.getElementById('w-analysis-text').textContent = ai.analysis;
-      if (badge) badge.textContent = `✨ Dibedah AI (${data.model || 'Groq'}) · +3 Rekomendasi Personal`;
+      if (badge) badge.textContent = `✨ Reviewed by AI (${data.model || 'Groq'}) · +3 Personal Picks`;
       const recsGrid = document.getElementById('w-recs-grid');
       if (recsGrid && Array.isArray(ai.recommendations)) {
         recsGrid.innerHTML = ai.recommendations
@@ -921,27 +881,25 @@
       }
       document.getElementById('ai-analysis-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (err) {
-      if (badge) badge.textContent = `Analisa AI gagal: ${err.message}`;
+      if (badge) badge.textContent = `AI analysis failed: ${err.message}`;
     } finally {
       aiAnalyzeBtn.disabled = false;
     }
   });
 
-  // Download Story PNG & Copy Shareable Link
   document.getElementById('download-story-btn')?.addEventListener('click', downloadStoryPng);
   const copyBtn = document.getElementById('copy-link-btn');
   copyBtn?.addEventListener('click', async () => {
     const url = encodeShareUrl(currentState());
     try {
       await navigator.clipboard.writeText(url);
-      copyBtn.textContent = '✅ Link Disalin!';
-      setTimeout(() => { copyBtn.textContent = '🔗 Salin Link'; }, 2000);
+      copyBtn.textContent = '✅ Link Copied!';
+      setTimeout(() => { copyBtn.textContent = '🔗 Copy Link'; }, 2000);
     } catch {
-      prompt('Salin link Wrapped ini:', url);
+      prompt('Copy your Wrapped link:', url);
     }
   });
 
-  // Shared URL (?m=m438631,t108978,...)
   const params = new URLSearchParams(window.location.search);
   const mParam = params.get('m');
   if (mParam) {

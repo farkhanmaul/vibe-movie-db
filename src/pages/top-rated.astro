@@ -1,50 +1,144 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import MediaCard from '../components/MediaCard.astro';
-import { fetchTmdbBuild, type TmdbMediaItem } from '../lib/tmdb';
+import { fetchTmdbBuild, mediaTitle, mediaYear, posterUrl, type TmdbGenre, type TmdbMediaItem } from '../lib/tmdb';
 
 interface ListRes {
   results: TmdbMediaItem[];
 }
+interface GenreRes {
+  genres: TmdbGenre[];
+}
 
-const topMovies = (await fetchTmdbBuild<ListRes>('/movie/top_rated', { page: 1 }))?.results || [];
+const [topMoviesRes, movieGenresRes, tvGenresRes] = await Promise.all([
+  fetchTmdbBuild<ListRes>('/discover/movie', {
+    sort_by: 'vote_average.desc',
+    'vote_count.gte': 5000,
+    page: 1,
+  }),
+  fetchTmdbBuild<GenreRes>('/genre/movie/list'),
+  fetchTmdbBuild<GenreRes>('/genre/tv/list'),
+]);
+
+const topMovies = (topMoviesRes?.results || []).slice(0, 20);
+const movieGenres = movieGenresRes?.genres || [];
+const tvGenres = tvGenresRes?.genres || [];
+const genreMap = new Map([...movieGenres, ...tvGenres].map((g) => [g.id, g.name]));
 const currentYear = new Date().getFullYear();
-const years = Array.from({ length: 65 }, (_, i) => currentYear - i);
+const years = Array.from({ length: 75 }, (_, i) => currentYear - i);
 ---
 
 <BaseLayout
-  title="Top Rated Movies & TV Shows of All Time | Movie DB"
-  description="Explore the highest-rated movies and TV series ranked by global TMDB audience votes, filterable by year."
+  title="Top Rated Movies & TV Shows of All Time — Ranked Leaderboard | Movie DB"
+  description="Ranked leaderboard of the highest-rated movies and TV shows by verified TMDB audience scores and vote counts."
   pageScript="/js/pages.js"
 >
   <section class="section" data-page="top-rated">
     <div class="container">
       <div class="section-head">
-        <h1 class="section-title">Top Rated</h1>
+        <div>
+          <h1 class="section-title">Top Rated Leaderboard</h1>
+          <p class="card-sub">
+            Ranked by <strong>TMDB Audience Rating</strong> with minimum vote threshold so all-time classics aren't skewed by low-vote hype.
+          </p>
+        </div>
         <div class="tabs" role="group" aria-label="Media type">
           <button type="button" class="tab-btn active" data-tr-type="movie">Movies</button>
           <button type="button" class="tab-btn" data-tr-type="tv">TV Shows</button>
         </div>
       </div>
 
-      <div class="filter-bar">
-        <div class="field">
-          <label for="tr-year">Filter by Year</label>
-          <select id="tr-year" class="select">
-            <option value="">All Time</option>
-            {years.map((y) => <option value={y}>{y}</option>)}
-          </select>
+      <div class="catalog-layout">
+        <div class="catalog-main">
+          <div class="rank-list" id="tr-list">
+            {
+              topMovies.map((item, i) => {
+                const rank = i + 1;
+                const score = Number(item.vote_average || 0);
+                const pct = Math.min(100, Math.round(score * 10));
+                const gNames = (item.genre_ids || [])
+                  .slice(0, 3)
+                  .map((id) => genreMap.get(id))
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <a href={`/movie/${item.id}`} class="rank-row">
+                    <div class={`rank-num ${rank <= 3 ? `rank-top-${rank}` : ''}`}>#{rank}</div>
+                    <img
+                      src={posterUrl(item.poster_path, 'w154')}
+                      alt={mediaTitle(item)}
+                      width="54"
+                      height="81"
+                      loading={i < 8 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      class="rank-thumb"
+                    />
+                    <div class="rank-info">
+                      <div class="rank-title">{mediaTitle(item)}</div>
+                      <div class="rank-meta">
+                        <span>{mediaYear(item)}</span>
+                        {gNames && <span>· {gNames}</span>}
+                      </div>
+                      {item.overview && <p class="rank-overview">{item.overview}</p>}
+                    </div>
+                    <div class="rank-score-col">
+                      <div class="rank-score">★ {score.toFixed(2)}</div>
+                      <div class="rank-votes">{Number(item.vote_count || 0).toLocaleString()} votes</div>
+                      <progress class="rank-bar" value={pct} max="100"></progress>
+                    </div>
+                  </a>
+                );
+              })
+            }
+          </div>
+
+          <div class="pagination">
+            <button type="button" class="btn btn-secondary" id="tr-prev" disabled>← Previous</button>
+            <span class="page-info" id="tr-page-info">Page 1</span>
+            <button type="button" class="btn btn-secondary" id="tr-next">Next →</button>
+          </div>
         </div>
-      </div>
 
-      <div class="media-grid" id="tr-grid">
-        {topMovies.slice(0, 20).map((item, i) => <MediaCard item={item} type="movie" eager={i < 6} />)}
-      </div>
+        <aside class="filter-sidebar" aria-label="Leaderboard filters">
+          <form class="sidebar-card" id="tr-form">
+            <div class="sidebar-head">
+              <strong class="sidebar-title">Ranking Filters</strong>
+              <button type="button" class="sidebar-reset" id="tr-reset">Reset</button>
+            </div>
 
-      <div class="pagination">
-        <button type="button" class="btn btn-secondary" id="tr-prev" disabled>← Previous</button>
-        <span class="page-info" id="tr-page-info">Page 1</span>
-        <button type="button" class="btn btn-secondary" id="tr-next">Next →</button>
+            <div class="field">
+              <label for="tr-min-votes">Credibility Threshold</label>
+              <select id="tr-min-votes" class="select">
+                <option value="5000" selected>Verified Classics (5,000+ votes)</option>
+                <option value="2000">Established Hits (2,000+ votes)</option>
+                <option value="1000">Popular (1,000+ votes)</option>
+                <option value="300">Raw TMDB Default (300+ votes)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="tr-genre">Genre</label>
+              <select id="tr-genre" class="select">
+                <option value="">All Genres</option>
+                {movieGenres.map((g) => <option value={g.id}>{g.name}</option>)}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="tr-year">Release Year</label>
+              <select id="tr-year" class="select">
+                <option value="">All Time</option>
+                {years.map((y) => <option value={y}>{y}</option>)}
+              </select>
+            </div>
+
+            <div class="sidebar-note">
+              <strong>About Ratings</strong>
+              <p>
+                Scores come live from <strong>TMDB community votes</strong>. Raising the minimum vote threshold prevents brand-new releases with a few hundred fan votes from outranking classics like <em>The Shawshank Redemption</em> (32k+ votes).
+              </p>
+            </div>
+          </form>
+        </aside>
       </div>
     </div>
   </section>

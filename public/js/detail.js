@@ -532,20 +532,27 @@
               <button type="button" class="tab-btn ${type === 'tv' ? 'active' : ''}" data-g-type="tv">TV Shows</button>
             </div>
           </div>
-          <div class="filter-bar">
-            <div class="field">
-              <label for="genre-sort">Sort By</label>
-              <select id="genre-sort" class="select">
-                <option value="popularity.desc">Most Popular</option>
-                <option value="vote_average.desc">Highest Rated</option>
-              </select>
+          <div class="catalog-layout">
+            <div class="catalog-main">
+              <div class="media-grid" id="genre-grid"><div class="status-box">Loading titles...</div></div>
+              <div class="pagination">
+                <button type="button" class="btn btn-secondary" id="g-prev" disabled>← Previous</button>
+                <span class="page-info" id="g-page-info">Page 1</span>
+                <button type="button" class="btn btn-secondary" id="g-next">Next →</button>
+              </div>
             </div>
-          </div>
-          <div class="media-grid" id="genre-grid"><div class="status-box">Loading titles...</div></div>
-          <div class="pagination">
-            <button type="button" class="btn btn-secondary" id="g-prev" disabled>← Previous</button>
-            <span class="page-info" id="g-page-info">Page 1</span>
-            <button type="button" class="btn btn-secondary" id="g-next">Next →</button>
+            <aside class="filter-sidebar" aria-label="Genre filters">
+              <div class="sidebar-card">
+                <div class="sidebar-head"><strong class="sidebar-title">Filters</strong></div>
+                <div class="field">
+                  <label for="genre-sort">Sort By</label>
+                  <select id="genre-sort" class="select">
+                    <option value="popularity.desc">Most Popular</option>
+                    <option value="vote_average.desc">Highest Rated (1,000+ votes)</option>
+                  </select>
+                </div>
+              </div>
+            </aside>
           </div>
         </div>
       </section>
@@ -560,7 +567,7 @@
     async function load() {
       grid.innerHTML = '<div class="status-box">Loading...</div>';
       const params = { with_genres: id, sort_by: sort, page };
-      if (sort === 'vote_average.desc') params['vote_count.gte'] = 150;
+      if (sort === 'vote_average.desc') params['vote_count.gte'] = type === 'tv' ? 500 : 1000;
       const data = await M.api(`discover/${type}`, params);
       const items = data.results || [];
       totalPages = Math.min(data.total_pages || 1, 500);

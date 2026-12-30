@@ -2,6 +2,14 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /*/shell
+Disallow: /person/
+Disallow: /cast/
+Disallow: /crew/
+Disallow: /company/
+Disallow: /network/
+Disallow: /keyword/
+Disallow: /collection/
+Disallow: /search
 
 Sitemap: https://movie.farkhanmaul.id/sitemap-index.xml
 Sitemap: https://movie.farkhanmaul.id/sitemap-popular.xml

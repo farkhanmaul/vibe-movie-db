@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "include": [
+    "/api/*",
+    "/movie/*",
+    "/tv/*",
+    "/person/*",
+    "/cast/*",
+    "/crew/*",
+    "/collection/*",
+    "/company/*",
+    "/network/*",
+    "/keyword/*",
+    "/wrapped",
+    "/wrapped/",
+    "/sitemap-popular.xml"
+  ],
+  "exclude": [
+    "/movie/shell/*",
+    "/tv/shell/*",
+    "/person/shell/*",
+    "/collection/shell/*",
+    "/company/shell/*",
+    "/network/shell/*",
+    "/keyword/shell/*"
+  ]
+}

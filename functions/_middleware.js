@@ -322,6 +322,22 @@ export async function onRequest(context) {
       .transform(res);
   }
 
+  // Stop infinite crawler spider traps on deep entity pages (/person, /company, /network, /keyword, /collection)
+  // Real users still get full SSR/SPA pages; bots get lightweight noindex without burning TMDB subrequests.
+  const ua = request.headers.get('user-agent') || '';
+  const isDeepTrap = /^\/(?:person|cast|crew|company|network|keyword|collection)\/\d+\/?$/.test(url.pathname);
+  const isCrawler = /Googlebot|bingbot|Yandex|Baiduspider|AhrefsBot|SemrushBot|Bytespider|GPTBot|ClaudeBot|PetalBot|MJ12bot|DotBot|nginx-ssl early hints/i.test(ua);
+  if (isDeepTrap && isCrawler) {
+    return new Response('<!doctype html><meta name="robots" content="noindex,nofollow"><title>Not Indexed</title>', {
+      status: 410,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'X-Robots-Tag': 'noindex, nofollow',
+        'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+      },
+    });
+  }
+
   for (const spec of ROUTE_SPECS) {
     const match = url.pathname.match(spec.regex);
     if (!match) continue;
